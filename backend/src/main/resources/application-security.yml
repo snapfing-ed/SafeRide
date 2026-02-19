@@ -1,0 +1,23 @@
+# ─── SafeRide JWT Configuration ─────────────────────────────────────────────
+# Add this block to your existing application.yml
+#
+# ⚠️  IMPORTANT: In production, override saferide.jwt.secret via environment variable:
+#     SAFERIDE_JWT_SECRET=your-super-secret-key-at-least-32-chars
+#
+# Never commit a real secret to version control.
+
+saferide:
+  jwt:
+    # Minimum 32 characters for HS256. Use a strong random value in production.
+    secret: ${SAFERIDE_JWT_SECRET:dev-secret-key-change-this-in-production-please}
+    access-token-expiry-ms: 900000       # 15 minutes
+    refresh-token-expiry-ms: 604800000   # 7 days
+    issuer: saferide-api
+
+# ─── Spring Security ─────────────────────────────────────────────────────────
+spring:
+  security:
+    # Disable default generated password (we handle auth ourselves)
+    user:
+      name: unused
+      password: unused
