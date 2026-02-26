@@ -1,6 +1,6 @@
 CREATE TABLE vehicles (
-    id BIGSERIAL PRIMARY KEY,
-    rider_profile_id BIGINT NOT NULL REFERENCES rider_profiles(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rider_profile_id UUID NOT NULL REFERENCES rider_profiles(id) ON DELETE CASCADE,
     plate_number VARCHAR(20) NOT NULL UNIQUE,
     make VARCHAR(100) NOT NULL,
     model VARCHAR(100) NOT NULL,

@@ -1,10 +1,8 @@
 CREATE TABLE incident_reports (
-    id BIGSERIAL PRIMARY KEY,
-    ride_id BIGINT REFERENCES rides(id),
-    reported_by BIGINT NOT NULL REFERENCES users(id),
-    reported_against BIGINT REFERENCES users(id),
-
-    -- Type of incident
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ride_id UUID REFERENCES rides(id),
+    reported_by UUID NOT NULL REFERENCES users(id),
+    reported_against UUID REFERENCES users(id),
     incident_type VARCHAR(50) NOT NULL
         CHECK (incident_type IN (
             'RECKLESS_RIDING',
@@ -18,32 +16,20 @@ CREATE TABLE incident_reports (
             'IMPERSONATION',
             'OTHER'
         )),
-
-    -- Severity so admin can prioritize
     severity VARCHAR(10) NOT NULL DEFAULT 'MEDIUM'
         CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
-
     description TEXT NOT NULL,
-
-    -- Location where incident occurred
     incident_latitude DECIMAL(10,8),
     incident_longitude DECIMAL(11,8),
     incident_address VARCHAR(500),
-
-    -- Evidence (photo/video URL uploaded by reporter)
     evidence_url VARCHAR(500),
-
     status VARCHAR(20) NOT NULL DEFAULT 'OPEN'
         CHECK (status IN ('OPEN', 'UNDER_INVESTIGATION', 'RESOLVED', 'CLOSED')),
-
-    assigned_to BIGINT REFERENCES users(id),
+    assigned_to UUID REFERENCES users(id),
     resolution_notes TEXT,
     resolved_at TIMESTAMP,
-
-    -- Authority notified flag for serious incidents
     authority_notified BOOLEAN NOT NULL DEFAULT FALSE,
     authority_notified_at TIMESTAMP,
-
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );

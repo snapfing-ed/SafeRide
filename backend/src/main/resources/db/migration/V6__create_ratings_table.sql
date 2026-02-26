@@ -1,8 +1,8 @@
 CREATE TABLE ratings (
-    id BIGSERIAL PRIMARY KEY,
-    ride_id BIGINT NOT NULL UNIQUE REFERENCES rides(id),
-    customer_id BIGINT NOT NULL REFERENCES users(id),
-    rider_id BIGINT NOT NULL REFERENCES users(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ride_id UUID NOT NULL UNIQUE REFERENCES rides(id),
+    customer_id UUID NOT NULL REFERENCES users(id),
+    rider_id UUID NOT NULL REFERENCES users(id),
     score INT NOT NULL CHECK (score BETWEEN 1 AND 5),
     review TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()

@@ -1,7 +1,7 @@
 CREATE TABLE location_history (
-    id BIGSERIAL PRIMARY KEY,
-    rider_id BIGINT NOT NULL REFERENCES users(id),
-    ride_id BIGINT REFERENCES rides(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rider_id UUID NOT NULL REFERENCES users(id),
+    ride_id UUID REFERENCES rides(id),
     latitude DECIMAL(10,8) NOT NULL,
     longitude DECIMAL(11,8) NOT NULL,
     accuracy DECIMAL(6,2),
