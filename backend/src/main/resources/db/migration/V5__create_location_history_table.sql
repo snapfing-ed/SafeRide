@@ -1,5 +1,5 @@
 CREATE TABLE location_history (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY,
     rider_id UUID NOT NULL REFERENCES users(id),
     ride_id UUID REFERENCES rides(id),
     latitude DECIMAL(10,8) NOT NULL,

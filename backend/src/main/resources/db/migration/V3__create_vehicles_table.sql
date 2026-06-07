@@ -1,5 +1,5 @@
 CREATE TABLE vehicles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY,
     rider_profile_id UUID NOT NULL REFERENCES rider_profiles(id) ON DELETE CASCADE,
     plate_number VARCHAR(20) NOT NULL UNIQUE,
     make VARCHAR(100) NOT NULL,
@@ -13,3 +13,5 @@ CREATE TABLE vehicles (
 
 CREATE INDEX idx_vehicles_rider_profile_id ON vehicles(rider_profile_id);
 CREATE INDEX idx_vehicles_plate_number ON vehicles(plate_number);
+
+

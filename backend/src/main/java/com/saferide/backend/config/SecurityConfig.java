@@ -1,8 +1,8 @@
 package com.saferide.backend.config;
 
-import com.saferide.backend.security.jwt.JwtAuthenticationEntryPoint;
-import com.saferide.backend.security.jwt.JwtAuthenticationFilter;
-import com.saferide.backend.security.service.UserDetailsServiceImpl;
+import com.saferide.backend.auth.security.jwt.JwtAuthenticationEntryPoint;
+import com.saferide.backend.auth.security.jwt.JwtAuthenticationFilter;
+import com.saferide.backend.auth.security.service.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

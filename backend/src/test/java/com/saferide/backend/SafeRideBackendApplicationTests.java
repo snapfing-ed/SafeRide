@@ -1,4 +1,4 @@
-package com.saferide.saferide_backend;
+package com.saferide.backend;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

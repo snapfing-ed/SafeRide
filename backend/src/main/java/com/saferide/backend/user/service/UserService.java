@@ -1,0 +1,74 @@
+package com.saferide.backend.user.service;
+
+import com.saferide.backend.shared.exception.ResourceNotFoundException;
+import com.saferide.backend.user.dto.ChangePasswordRequest;
+import com.saferide.backend.user.dto.UpdateUserRequest;
+import com.saferide.backend.user.dto.UserProfileResponse;
+import com.saferide.backend.user.model.User;
+import com.saferide.backend.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Slf4j  // was @S1f4j
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional(readOnly = true)
+    public UserProfileResponse getProfile(UUID userId) {
+        User user = findById(userId);
+        return UserProfileResponse.fromUser(user);
+    }
+
+    @Transactional
+    public UserProfileResponse updateProfile(UUID userId, UpdateUserRequest request) {
+        User user = findById(userId);
+
+        if (!user.getEmail().equalsIgnoreCase(request.getEmail()) &&
+                userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email is already in use.");
+        }
+
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail().toLowerCase().trim());
+        user.setPhoneNumber(request.getPhoneNumber());
+
+        user = userRepository.save(user);
+        log.info("User {} updated their profile.", user.getEmail());
+        return UserProfileResponse.fromUser(user);
+    }
+
+    @Transactional
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = findById(userId);
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        log.info("Password changed for user: {}", user.getEmail());
+    }
+
+    @Transactional(readOnly = true)
+    public User findById(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId.toString()));
+    }
+
+    @Transactional(readOnly = true)
+    public User findEntityByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User", email));
+    }
+}

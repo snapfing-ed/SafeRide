@@ -1,5 +1,5 @@
 CREATE TABLE ratings (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY,
     ride_id UUID NOT NULL UNIQUE REFERENCES rides(id),
     customer_id UUID NOT NULL REFERENCES users(id),
     rider_id UUID NOT NULL REFERENCES users(id),

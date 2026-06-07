@@ -1,5 +1,5 @@
 CREATE TABLE rides (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY,
     customer_id UUID NOT NULL REFERENCES users(id),
     rider_id UUID REFERENCES users(id),
     vehicle_id UUID REFERENCES vehicles(id),
