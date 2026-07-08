@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +22,8 @@ public interface RiderProfileRepository extends JpaRepository<RiderProfile, UUID
     boolean existsByLicenseNumber(String licenseNumber);
 
     List<RiderProfile> findByVerificationStatus(RiderProfile.VerificationStatus status);
+
+    Page<RiderProfile> findByVerificationStatus(RiderProfile.VerificationStatus status, Pageable pageable);
 
     /**
      * Find online riders within a given radius (kilometres) of a point.

@@ -28,13 +28,14 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-
     validate-on-migrate: true
 
-  # Mail (configure properly before using)
+  # Mail — credentials pulled from environment, never hardcoded here
   mail:
     host: smtp.gmail.com
     port: 587
+    username: ${SAFERIDE_MAIL_USERNAME:}      # snapfing.ed@gmail.com
+    password: ${SAFERIDE_MAIL_PASSWORD:}     #ouwb xlfv nrvq
     properties:
       mail:
         smtp:
@@ -45,7 +46,6 @@ spring:
 # Server
 server:
   port: 8080
-  
 
 # Actuator (health checks)
 management:

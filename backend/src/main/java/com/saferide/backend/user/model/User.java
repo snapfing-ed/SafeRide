@@ -26,7 +26,7 @@ public class User extends BaseEntity {
     @Column(name = "last_name", nullable = false, length = 120)
     private String lastName;
 
-    @Column(name = "phone_number", length = 20)
+    @Column(name = "phone_number", length = 13)
     private String phoneNumber;
 
     @Enumerated(EnumType.STRING)

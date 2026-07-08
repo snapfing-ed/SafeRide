@@ -18,6 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -75,6 +78,36 @@ public class RiderService {
         RiderProfile profile = riderProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ResourceNotFoundException("RiderProfile", profileId.toString()));
         return RiderProfileResponse.from(profile);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RiderProfile> findPendingRiders(Pageable pageable) {
+        return riderProfileRepository.findByVerificationStatus(
+                RiderProfile.VerificationStatus.PENDING, pageable);
+    }
+
+    @Transactional
+    public RiderProfile updateVerificationStatus(
+            UUID riderId,
+            RiderProfile.VerificationStatus newStatus,
+            String rejectionReason,
+            UUID reviewerId) {
+
+        RiderProfile profile = riderProfileRepository.findById(riderId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "RiderProfile", riderId.toString()));
+
+        profile.setVerificationStatus(newStatus);
+        profile.setRejectionReason(
+                newStatus == RiderProfile.VerificationStatus.REJECTED ? rejectionReason : null);
+        profile.setReviewedAt(java.time.Instant.now());
+
+        if (reviewerId != null) {
+            User reviewer = userService.findById(reviewerId);
+            profile.setReviewedBy(reviewer);
+        }
+
+        return riderProfileRepository.save(profile);
     }
 
     // ─── Online / Offline Toggle ───────────────────────────────────────────
