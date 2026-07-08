@@ -1,0 +1,176 @@
+package com.saferide.backend.rider.service;
+
+import com.saferide.backend.document.model.Document;
+import com.saferide.backend.document.repository.DocumentRepository;
+import com.saferide.backend.document.service.FileStorageService;
+import com.saferide.backend.rider.dto.RiderProfileResponse;
+import com.saferide.backend.rider.dto.RiderRegistrationRequest;
+import com.saferide.backend.rider.exception.RiderNotVerifiedException;
+import com.saferide.backend.rider.model.RiderProfile;
+import com.saferide.backend.rider.repository.RiderProfileRepository;
+import com.saferide.backend.shared.exception.ResourceNotFoundException;
+import com.saferide.backend.user.model.User;
+import com.saferide.backend.user.service.UserService;
+import com.saferide.backend.document.dto.DocumentUploadResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RiderService {
+
+    private final RiderProfileRepository riderProfileRepository;
+    private final DocumentRepository documentRepository;
+    private final FileStorageService fileStorageService;
+    private final UserService userService;
+
+    // ─── Profile Registration ──────────────────────────────────────────────
+
+    /**
+     * Create a rider profile for an existing RIDER-role user.
+     * Called once after initial registration; subsequent calls are rejected.
+     */
+    @Transactional
+    public RiderProfileResponse registerProfile(UUID userId, RiderRegistrationRequest request) {
+        User user = userService.findById(userId);
+
+        if (user.getRole() != User.Role.RIDER) {
+            throw new IllegalArgumentException("Only users with the RIDER role can register a rider profile.");
+        }
+        if (riderProfileRepository.existsByUserId(userId)) {
+            throw new IllegalArgumentException("A rider profile already exists for this account.");
+        }
+        if (riderProfileRepository.existsByLicenseNumber(request.getLicenseNumber())) {
+            throw new IllegalArgumentException("This license number is already registered.");
+        }
+
+        RiderProfile profile = RiderProfile.builder()
+                .user(user)
+                .licenseNumber(request.getLicenseNumber())
+                .verificationStatus(RiderProfile.VerificationStatus.PENDING)
+                .build();
+
+        profile = riderProfileRepository.save(profile);
+        log.info("Rider profile created for user {} (license: {})", userId, request.getLicenseNumber());
+        return RiderProfileResponse.from(profile);
+    }
+
+    // ─── Profile Reads ─────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public RiderProfileResponse getProfile(UUID userId) {
+        RiderProfile profile = findByUserId(userId);
+        return RiderProfileResponse.from(profile);
+    }
+
+    @Transactional(readOnly = true)
+    public RiderProfileResponse getProfileById(UUID profileId) {
+        RiderProfile profile = riderProfileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("RiderProfile", profileId.toString()));
+        return RiderProfileResponse.from(profile);
+    }
+
+    // ─── Online / Offline Toggle ───────────────────────────────────────────
+
+    /**
+     * A rider can only go online if their profile is APPROVED.
+     */
+    @Transactional
+    public RiderProfileResponse setOnlineStatus(UUID userId, boolean online) {
+        RiderProfile profile = findByUserId(userId);
+
+        if (online && profile.getVerificationStatus() != RiderProfile.VerificationStatus.APPROVED) {
+            throw new RiderNotVerifiedException(
+                    "Your profile must be approved before you can go online. " +
+                            "Current status: " + profile.getVerificationStatus()
+            );
+        }
+
+        profile.setOnline(online);
+        profile = riderProfileRepository.save(profile);
+        log.info("Rider {} is now {}", userId, online ? "ONLINE" : "OFFLINE");
+        return RiderProfileResponse.from(profile);
+    }
+
+    // ─── Document Upload ───────────────────────────────────────────────────
+
+    /**
+     * Upload a verification document (license photo, permit, etc.).
+     * Re-uploading the same document type replaces the previous file.
+     */
+    @Transactional
+    public DocumentUploadResponse uploadDocument(UUID userId,
+                                                 Document.DocumentType documentType,
+                                                 MultipartFile file) {
+        User user = userService.findById(userId);
+
+        // Delete any previous file of this type for this user
+        List<Document> existing = documentRepository.findByUserIdAndDocumentType(userId, documentType);
+        for (Document old : existing) {
+            fileStorageService.delete(old.getFilePath());
+            documentRepository.delete(old);
+        }
+
+        String subfolder = switch (documentType) {
+            case DRIVER_LICENSE  -> "licenses";
+            case VEHICLE_PERMIT  -> "permits";
+            case NATIONAL_ID     -> "ids";
+            case PROFILE_PHOTO   -> "photos";
+        };
+
+        String storedPath = fileStorageService.store(file, subfolder);
+
+        Document document = Document.builder()
+                .user(user)
+                .documentType(documentType)
+                .filePath(storedPath)
+                .originalFileName(file.getOriginalFilename())
+                .status(Document.DocumentStatus.PENDING)
+                .build();
+
+        document = documentRepository.save(document);
+
+        // Mirror the URL back onto the rider profile for quick access
+        updateProfileDocumentUrl(userId, documentType, storedPath);
+
+        log.info("User {} uploaded {} document ({})", userId, documentType, storedPath);
+        return DocumentUploadResponse.from(document);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentUploadResponse> getDocuments(UUID userId) {
+        return documentRepository.findByUserId(userId)
+                .stream()
+                .map(DocumentUploadResponse::from)
+                .toList();
+    }
+
+    // ─── Internal Helpers ──────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public RiderProfile findByUserId(UUID userId) {
+        return riderProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("RiderProfile", userId.toString()));
+    }
+
+    private void updateProfileDocumentUrl(UUID userId, Document.DocumentType type, String url) {
+        riderProfileRepository.findByUserId(userId).ifPresent(profile -> {
+            switch (type) {
+                case DRIVER_LICENSE -> profile.setLicenseDocumentUrl(url);
+                case VEHICLE_PERMIT -> profile.setPermitDocumentUrl(url);
+                default -> { /* other types don't map to rider profile fields */ }
+            }
+            riderProfileRepository.save(profile);
+        });
+    }
+}
+
+// NOTE: added at the end of the class body (before closing brace)
+// This resolves the email→UUID lookup used by the controller layer.

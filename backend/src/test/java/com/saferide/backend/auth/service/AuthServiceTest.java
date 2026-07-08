@@ -27,7 +27,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.lang.reflect.Field;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -54,16 +53,14 @@ class AuthServiceTest {
         testRider = spy(User.builder()
                 .email("rider@test.com")
                 .passwordHash("hashed_password")
-                .fullName("Test Rider")
+                .firstName("Test")
+                .lastName("Rider")
                 .role(User.Role.RIDER)
                 .active(true)
                 .suspended(false)
                 .build());
 
-        // Stub getId() to return a non-null UUID
         doReturn(UUID.randomUUID()).when(testRider).getId();
-
-        // Sanity check – this will not throw NPE now
         assertThat(testRider.getId()).isNotNull();
 
         testUserDetails = org.springframework.security.core.userdetails.User.builder()
@@ -73,14 +70,14 @@ class AuthServiceTest {
                 .build();
     }
 
-
     // ─── Registration ──────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Register: success returns tokens and user info")
     void register_success() {
         RegisterRequest request = new RegisterRequest();
-        request.setFullName("Test Rider");
+        request.setFirstName("Test");
+        request.setLastName("Rider");
         request.setEmail("rider@test.com");
         request.setPassword("Password1");
         request.setRole(User.Role.RIDER);
@@ -88,10 +85,8 @@ class AuthServiceTest {
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("hashed_password");
 
-        // Simulate the DB assigning an ID when save() is called
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
-            // Use reflection to set the inherited id field
             try {
                 java.lang.reflect.Field idField = user.getClass().getSuperclass().getDeclaredField("id");
                 idField.setAccessible(true);
