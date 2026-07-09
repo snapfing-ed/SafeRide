@@ -31,22 +31,35 @@ public interface RiderProfileRepository extends JpaRepository<RiderProfile, UUID
     long countByOnlineTrue();
 
     /**
-     * Find online riders within a given radius (kilometres) of a point.
-     * Uses the Haversine formula via raw SQL – PostGIS is not required for MVP.
-     * Swap to ST_Distance if PostGIS is enabled later for better accuracy.
-     *
-     * NOTE: The query currently uses 0,0 as placeholder coordinates because
-     * rider lat/lng lives in location_history, not rider_profiles.
-     * This will be properly implemented in Week 5 (Location Services).
+     * Find online, verified, active riders within {@code radiusKm} of a point,
+     * ordered nearest-first. Uses the Haversine formula against each rider's
+     * cached last-known position (last_known_latitude/longitude columns
+     * added on rider_profiles by the V10 migration, populated by
+     * LocationService on every location ping — see location/ package,
+     * Week 5). Riders who have never posted a location (NULL lat/lng) are
+     * excluded, not treated as being at (0,0).
      */
     @Query(value = """
-            SELECT rp.*
-            FROM rider_profiles rp
-            JOIN users u ON u.id = rp.user_id
-            WHERE rp.is_online = true
-              AND rp.verification_status = 'APPROVED'
-              AND u.active = true
-              AND u.suspended = false
+            SELECT * FROM (
+              SELECT rp.*,
+                (6371 * acos(
+                  LEAST(1.0, GREATEST(-1.0,
+                    cos(radians(:lat)) * cos(radians(rp.last_known_latitude)) *
+                    cos(radians(rp.last_known_longitude) - radians(:lng)) +
+                    sin(radians(:lat)) * sin(radians(rp.last_known_latitude))
+                  ))
+                )) AS distance_km
+              FROM rider_profiles rp
+              JOIN users u ON u.id = rp.user_id
+              WHERE rp.is_online = true
+                AND rp.verification_status = 'APPROVED'
+                AND u.active = true
+                AND u.suspended = false
+                AND rp.last_known_latitude IS NOT NULL
+                AND rp.last_known_longitude IS NOT NULL
+            ) AS nearby
+            WHERE distance_km <= :radiusKm
+            ORDER BY distance_km ASC
             """, nativeQuery = true)
     List<RiderProfile> findNearbyOnlineRiders(
             @Param("lat") double lat,

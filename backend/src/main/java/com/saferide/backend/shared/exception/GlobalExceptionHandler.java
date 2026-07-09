@@ -2,7 +2,6 @@ package com.saferide.backend.shared.exception;
 
 import com.saferide.backend.shared.dto.ApiResponse;
 import com.saferide.backend.rider.exception.RiderNotVerifiedException;
-import com.saferide.backend.rider.exception.RiderNotVerifiedException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +29,13 @@ public class GlobalExceptionHandler {
         log.warn("Unverified rider access attempt: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error("Rider not verified", ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Bad request: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Bad request", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

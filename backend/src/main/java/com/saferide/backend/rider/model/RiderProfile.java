@@ -57,6 +57,18 @@ public class RiderProfile extends BaseEntity {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    // ─── Location Cache (Week 5) ───────────────────────────────────────
+    // Denormalized "last known position", overwritten on every location
+    // update. Powers nearby-rider search without scanning location_history.
+    @Column(name = "last_known_latitude", precision = 10, scale = 8)
+    private BigDecimal lastKnownLatitude;
+
+    @Column(name = "last_known_longitude", precision = 11, scale = 8)
+    private BigDecimal lastKnownLongitude;
+
+    @Column(name = "last_location_updated_at")
+    private Instant lastLocationUpdatedAt;
+
     public enum VerificationStatus {
         PENDING,
         APPROVED,
