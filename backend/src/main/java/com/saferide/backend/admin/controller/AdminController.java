@@ -1,8 +1,12 @@
 package com.saferide.backend.admin.controller;
 
+import com.saferide.backend.admin.dto.AdminRiderDetailResponse;
 import com.saferide.backend.admin.dto.AdminRiderSummaryResponse;
+import com.saferide.backend.admin.dto.AdminStatisticsResponse;
 import com.saferide.backend.admin.dto.RejectRiderRequest;
+import com.saferide.backend.admin.dto.SuspendRiderRequest;
 import com.saferide.backend.admin.service.AdminService;
+import com.saferide.backend.rider.model.RiderProfile;
 import com.saferide.backend.shared.dto.ApiResponse;
 import com.saferide.backend.user.service.UserService;
 import jakarta.validation.Valid;
@@ -19,64 +23,129 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 /**
- * Admin verification endpoints.
- * All routes are under /api/v1/admin/riders/** and require ROLE_ADMIN.
+ * Admin management endpoints.
+ * All routes under /api/v1/admin/** — ROLE_ADMIN only.
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/admin/riders")
+@RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
     private final AdminService adminService;
-    private final UserService userService;   // used to resolve email → UUID, same as RiderController
+    private final UserService userService;
+
+    // ─── Rider Listing ─────────────────────────────────────────────────────
 
     /**
      * GET /api/v1/admin/riders/pending
+     * Shortcut for dispatchers who only want the verification queue.
      */
-    @GetMapping("/pending")
+    @GetMapping("/riders/pending")
     public ResponseEntity<ApiResponse<Page<AdminRiderSummaryResponse>>> getPendingRiders(
             Pageable pageable
     ) {
-        Page<AdminRiderSummaryResponse> result = adminService.getPendingRiders(pageable);
-        return ResponseEntity.ok(ApiResponse.success(result, "Pending riders retrieved."));
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getPendingRiders(pageable), "Pending riders retrieved."));
     }
+
+    /**
+     * GET /api/v1/admin/riders?status=APPROVED&page=0&size=20
+     * List ALL riders. Optional ?status= filter accepts any VerificationStatus value.
+     */
+    @GetMapping("/riders")
+    public ResponseEntity<ApiResponse<Page<AdminRiderSummaryResponse>>> getAllRiders(
+            @RequestParam(required = false) RiderProfile.VerificationStatus status,
+            Pageable pageable
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getAllRiders(status, pageable), "Riders retrieved."));
+    }
+
+    /**
+     * GET /api/v1/admin/riders/{id}
+     * Full rider detail including all uploaded documents.
+     */
+    @GetMapping("/riders/{id}")
+    public ResponseEntity<ApiResponse<AdminRiderDetailResponse>> getRiderDetail(
+            @PathVariable UUID id
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getRiderDetail(id), "Rider detail retrieved."));
+    }
+
+    // ─── Verification Actions ──────────────────────────────────────────────
 
     /**
      * POST /api/v1/admin/riders/{id}/approve
      */
-    @PostMapping("/{id}/approve")
+    @PostMapping("/riders/{id}/approve")
     public ResponseEntity<ApiResponse<Void>> approveRider(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable UUID id
     ) {
-        UUID adminId = resolveUserId(principal);
-        adminService.approveRider(id, adminId);
-        return ResponseEntity.ok(ApiResponse.success(null, "Rider approved."));
+        adminService.approveRider(id, resolveAdminId(principal));
+        return ResponseEntity.ok(ApiResponse.success(null, "Rider approved successfully."));
     }
 
     /**
      * POST /api/v1/admin/riders/{id}/reject
+     * Body: { "reason": "Blurry license photo" }
      */
-    @PostMapping("/{id}/reject")
+    @PostMapping("/riders/{id}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectRider(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable UUID id,
             @Valid @RequestBody RejectRiderRequest request
     ) {
-        UUID adminId = resolveUserId(principal);
-        adminService.rejectRider(id, request.getReason(), adminId);
+        adminService.rejectRider(id, request.getReason(), resolveAdminId(principal));
         return ResponseEntity.ok(ApiResponse.success(null, "Rider rejected."));
+    }
+
+    // ─── Account Management ────────────────────────────────────────────────
+
+    /**
+     * POST /api/v1/admin/riders/{id}/suspend
+     * Body: { "reason": "Multiple complaints received" }
+     */
+    @PostMapping("/riders/{id}/suspend")
+    public ResponseEntity<ApiResponse<Void>> suspendRider(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody SuspendRiderRequest request
+    ) {
+        adminService.suspendRider(id, request.getReason(), resolveAdminId(principal));
+        return ResponseEntity.ok(ApiResponse.success(null, "Rider suspended."));
+    }
+
+    /**
+     * POST /api/v1/admin/riders/{id}/activate
+     * Re-approves a previously suspended rider.
+     */
+    @PostMapping("/riders/{id}/activate")
+    public ResponseEntity<ApiResponse<Void>> activateRider(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable UUID id
+    ) {
+        adminService.activateRider(id, resolveAdminId(principal));
+        return ResponseEntity.ok(ApiResponse.success(null, "Rider reactivated."));
+    }
+
+    // ─── Statistics ────────────────────────────────────────────────────────
+
+    /**
+     * GET /api/v1/admin/statistics
+     */
+    @GetMapping("/statistics")
+    public ResponseEntity<ApiResponse<AdminStatisticsResponse>> getStatistics() {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getStatistics(), "Statistics retrieved."));
     }
 
     // ─── Helper ───────────────────────────────────────────────────────────
 
-    /**
-     * The JWT subject (UserDetails.username) is the admin's email.
-     * Resolve to UUID the same way RiderController does — never trust an ID in the request.
-     */
-    private UUID resolveUserId(UserDetails principal) {
+    private UUID resolveAdminId(UserDetails principal) {
         return userService.findEntityByEmail(principal.getUsername()).getId();
     }
 }
