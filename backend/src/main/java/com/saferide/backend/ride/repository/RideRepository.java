@@ -1,0 +1,70 @@
+package com.saferide.backend.ride.repository;
+
+import com.saferide.backend.ride.model.Ride;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface RideRepository extends JpaRepository<Ride, UUID> {
+
+    boolean existsByCustomerIdAndStatusIn(UUID customerId, List<Ride.RideStatus> statuses);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE rides SET rider_id = :riderId, status = 'ACCEPTED', updated_at = NOW()
+            WHERE id = :rideId AND status = 'REQUESTED'
+            """, nativeQuery = true)
+    int acceptRideIfAvailable(@Param("rideId") UUID rideId, @Param("riderId") UUID riderId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE rides SET status = 'IN_PROGRESS', started_at = NOW(), updated_at = NOW()
+            WHERE id = :rideId AND rider_id = :riderId AND status = 'ACCEPTED'
+            """, nativeQuery = true)
+    int startRideIfAccepted(@Param("rideId") UUID rideId, @Param("riderId") UUID riderId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE rides SET status = 'COMPLETED', completed_at = NOW(), updated_at = NOW()
+            WHERE id = :rideId AND rider_id = :riderId AND status = 'IN_PROGRESS'
+            """, nativeQuery = true)
+    int completeRideIfInProgress(@Param("rideId") UUID rideId, @Param("riderId") UUID riderId);
+
+    @Query("""
+            SELECT r FROM Ride r
+            WHERE (r.customer.id = :userId OR r.rider.id = :userId)
+            AND r.status IN :statuses
+            ORDER BY r.createdAt DESC
+            """)
+    List<Ride> findActiveRidesForUser(@Param("userId") UUID userId,
+                                       @Param("statuses") List<Ride.RideStatus> statuses);
+
+    /**
+     * Full history for a user (as customer or rider), optionally bounded by
+     * a date range. :from/:to may be null — the OR-null pattern lets one
+     * query serve "all history", "since X", "before Y", and "between X-Y"
+     * without four separate repository methods.
+     */
+    // from/to are always non-null by the time they reach here — RideService
+    // defaults them (Instant.EPOCH / Instant.now()) before calling this, since
+    // Postgres can't infer a bind parameter's type when its only use is "? IS NULL".
+    @Query("""
+            SELECT r FROM Ride r
+            WHERE (r.customer.id = :userId OR r.rider.id = :userId)
+            AND r.createdAt BETWEEN :from AND :to
+            ORDER BY r.createdAt DESC
+            """)
+    Page<Ride> findHistoryForUser(@Param("userId") UUID userId,
+                                   @Param("from") Instant from,
+                                   @Param("to") Instant to,
+                                   Pageable pageable);
+}

@@ -13,6 +13,7 @@ import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class LocationService {
     private final LocationHistoryRepository locationHistoryRepository;
     private final RiderProfileRepository riderProfileRepository;
     private final UserService userService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     // ─── Configuration (candidates to externalize into application.yml
     //     as saferide.location.* properties in a later pass) ───────────
@@ -64,10 +66,20 @@ public class LocationService {
 
         refreshRiderLocationCache(userId, request);
 
+        LocationResponse response = LocationResponse.from(location);
+
+        // Only broadcast when this ping is tied to an active ride — pings
+        // outside a ride (e.g. a rider just idling online) have no
+        // customer subscribed to hear about them.
+        if (request.getRideId() != null) {
+            messagingTemplate.convertAndSend(
+                    "/topic/rides/" + request.getRideId() + "/location", response);
+        }
+
         log.debug("Location recorded for user {} ({}, {})", userId,
                 request.getLatitude(), request.getLongitude());
 
-        return LocationResponse.from(location);
+        return response;
     }
 
     /**

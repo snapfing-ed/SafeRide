@@ -47,7 +47,9 @@ public class SecurityConfig {
             "/api/v1/health/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
-            "/swagger-ui.html"
+            "/swagger-ui.html",
+            "/ws/**"   // WebSocket handshake — real auth happens at STOMP CONNECT
+                       // via WebSocketAuthInterceptor, not the HTTP layer
     };
 
     // ─── Beans ─────────────────────────────────────────────────────────────
