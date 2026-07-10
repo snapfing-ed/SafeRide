@@ -67,13 +67,6 @@ info:
     version: 1.0.0
     description: Safety-first motorbike transport platform
 
-# JWT Configuration
-app:
-  jwt:
-    secret: saferide-super-secret-key-change-this-in-production-must-be-long
-    expiration: 86400000       # 24 hours in milliseconds
-    refresh-expiration: 604800000  # 7 days in milliseconds
-
 # Logging
 logging:
   level:
@@ -90,3 +83,11 @@ saferide:
     issuer: saferide-api
   storage:
     upload-dir: uploads
+
+  mobile:
+    api-key: ${SAFERIDE_MOBILE_API_KEY:dev-mobile-api-key-change-in-production}
+
+
+# Shared secret identifying the mobile app itself (not the user) — required
+# on /api/v1/auth/** and /api/v1/health/** since JWT doesn't cover them.
+

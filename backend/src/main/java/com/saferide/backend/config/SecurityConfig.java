@@ -40,6 +40,9 @@ public class SecurityConfig {
     private final UserDetailsServiceImpl userDetailsService;
     private final JwtAuthenticationEntryPoint unauthorizedHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
+    private final SecurityHeadersFilter securityHeadersFilter;
+    private final ApiKeyFilter apiKeyFilter;
 
     // ─── Public endpoints (no token required) ──────────────────────────────
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -105,33 +108,48 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // Disable CSRF – we use stateless JWT, so CSRF tokens are not needed
-            .csrf(AbstractHttpConfigurer::disable)
+                // Disable CSRF – we use stateless JWT, so CSRF tokens are not needed
+                .csrf(AbstractHttpConfigurer::disable)
 
-            // Apply CORS configuration
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                // Apply CORS configuration
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-            // Return 401 for unauthenticated requests (no redirect to login page)
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
+                // Return 401 for unauthenticated requests (no redirect to login page)
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
 
-            // Stateless session – no HttpSession will be created or used
-            .sessionManagement(session ->
-                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Stateless session – no HttpSession will be created or used
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-            // Route authorization rules
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                    .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                    .requestMatchers("/api/v1/rider/**").hasAnyRole("RIDER", "ADMIN")
-                    .requestMatchers("/api/v1/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
-                    .anyRequest().authenticated()
-            )
+                // Route authorization rules
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/rider/**").hasAnyRole("RIDER", "ADMIN")
+                        .requestMatchers("/api/v1/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
+                        .anyRequest().authenticated()
+                )
 
-            // Wire in the custom UserDetailsService + BCrypt
-            .authenticationProvider(authenticationProvider())
+                // Wire in the custom UserDetailsService + BCrypt
+                .authenticationProvider(authenticationProvider())
 
-            // Insert JWT filter before Spring's username/password filter
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                // ─── Custom filter chain ────────────────────────────────────
+                // Spring Security only knows a custom filter's position AFTER
+                // it has been anchored to something — anchoring to a not-yet-
+                // anchored custom class throws "does not have a registered
+                // order". So this chain is built from the one known Spring
+                // Security anchor (UsernamePasswordAuthenticationFilter)
+                // outward, each new filter anchored to the previous custom
+                // filter once IT is registered. Do not reorder these without
+                // keeping that constraint in mind.
+                //
+                // Resulting runtime order:
+                //   SecurityHeadersFilter -> ApiKeyFilter -> RateLimitFilter
+                //   -> JwtAuthenticationFilter -> UsernamePasswordAuthenticationFilter
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(apiKeyFilter, RateLimitFilter.class)
+                .addFilterBefore(securityHeadersFilter, ApiKeyFilter.class);
 
         return http.build();
     }

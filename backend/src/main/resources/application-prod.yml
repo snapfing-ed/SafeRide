@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+
+  jpa:
+    show-sql: false
+
+  mail:
+    username: ${SAFERIDE_MAIL_USERNAME}
+    password: ${SAFERIDE_MAIL_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health   # info dropped in prod — no build metadata leakage
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: WARN
+    com.saferide: INFO
+    org.springframework.security: WARN
+    org.flywaydb: INFO
+
+saferide:
+  jwt:
+    # No fallback — prod must fail fast on missing secret rather than boot
+    # with a guessable default.
+    secret: ${SAFERIDE_JWT_SECRET}
+
+saferide:
+  mobile:
+    api-key: ${SAFERIDE_MOBILE_API_KEY}

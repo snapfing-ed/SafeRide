@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:saferide_staging}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+
+  jpa:
+    show-sql: false
+
+  mail:
+    username: ${SAFERIDE_MAIL_USERNAME}
+    password: ${SAFERIDE_MAIL_PASSWORD}
+
+management:
+  endpoint:
+    health:
+      show-details: always   # staging only — helps debugging, not exposed in prod
+
+logging:
+  level:
+    com.saferide: DEBUG
+    org.springframework.security: DEBUG
+    org.flywaydb: INFO
+
+saferide:
+  jwt:
+    # No default fallback here on purpose — staging should fail fast at
+    # startup if SAFERIDE_JWT_SECRET isn't set, not silently run on a dev key.
+    secret: ${SAFERIDE_JWT_SECRET}
+
+saferide:
+  mobile:
+    api-key: ${SAFERIDE_MOBILE_API_KEY}
