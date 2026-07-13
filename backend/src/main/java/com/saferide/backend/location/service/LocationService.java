@@ -6,6 +6,8 @@ import com.saferide.backend.location.dto.NearbyRiderResponse;
 import com.saferide.backend.location.model.LocationHistory;
 import com.saferide.backend.location.repository.LocationHistoryRepository;
 import com.saferide.backend.location.util.DistanceCalculator;
+import com.saferide.backend.ride.model.Ride;
+import com.saferide.backend.ride.repository.RideRepository;
 import com.saferide.backend.rider.model.RiderProfile;
 import com.saferide.backend.rider.repository.RiderProfileRepository;
 import com.saferide.backend.shared.exception.ResourceNotFoundException;
@@ -14,6 +16,7 @@ import com.saferide.backend.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,7 @@ public class LocationService {
 
     private final LocationHistoryRepository locationHistoryRepository;
     private final RiderProfileRepository riderProfileRepository;
+    private final RideRepository rideRepository;
     private final UserService userService;
     private final SimpMessagingTemplate messagingTemplate;
 
@@ -50,6 +54,9 @@ public class LocationService {
     public LocationResponse recordLocation(UUID userId, LocationUpdateRequest request) {
         validateAccuracy(request.getAccuracy());
         enforceRateLimit(userId);
+        if (request.getRideId() != null) {
+            validateRideParticipant(userId, request.getRideId());
+        }
 
         User user = userService.findById(userId);
 
@@ -95,6 +102,11 @@ public class LocationService {
 
         List<LocationHistory> saved = requests.stream()
                 .peek(req -> validateAccuracy(req.getAccuracy()))
+                .peek(req -> {
+                    if (req.getRideId() != null) {
+                        validateRideParticipant(userId, req.getRideId());
+                    }
+                })
                 .map(req -> LocationHistory.builder()
                         .rider(user)
                         .rideId(req.getRideId())
@@ -150,6 +162,26 @@ public class LocationService {
     }
 
     // ─── Internal Helpers ──────────────────────────────────────────────
+
+    /**
+     * Bug fix (Week 8 Day 3): previously any authenticated user could tag a
+     * location ping with an arbitrary rideId — no check that the ride
+     * existed, was active, or that the caller was actually a participant.
+     * That meant fabricated GPS data could be broadcast onto any ride's
+     * live-tracking topic just by guessing a UUID. Now requires the ride to
+     * exist and the caller to be its customer or assigned rider.
+     */
+    private void validateRideParticipant(UUID userId, UUID rideId) {
+        Ride ride = rideRepository.findById(rideId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ride", rideId.toString()));
+
+        boolean isParticipant = ride.getCustomer().getId().equals(userId)
+                || (ride.getRider() != null && ride.getRider().getId().equals(userId));
+
+        if (!isParticipant) {
+            throw new AccessDeniedException("You are not a participant in this ride.");
+        }
+    }
 
     private void validateAccuracy(java.math.BigDecimal accuracy) {
         if (accuracy != null && accuracy.doubleValue() > MAX_ACCURACY_METERS) {
