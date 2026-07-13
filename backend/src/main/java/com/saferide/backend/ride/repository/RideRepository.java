@@ -18,6 +18,8 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
 
     boolean existsByCustomerIdAndStatusIn(UUID customerId, List<Ride.RideStatus> statuses);
 
+    boolean existsByRiderIdAndStatusIn(UUID riderId, List<Ride.RideStatus> statuses);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             UPDATE rides SET rider_id = :riderId, status = 'ACCEPTED', updated_at = NOW()

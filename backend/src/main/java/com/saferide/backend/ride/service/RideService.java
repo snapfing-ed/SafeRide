@@ -106,6 +106,11 @@ public class RideService {
 
     @Transactional
     public RideResponse acceptRide(UUID rideId, UUID riderId) {
+        if (rideRepository.existsByRiderIdAndStatusIn(riderId, ACTIVE_STATUSES)) {
+            throw new IllegalArgumentException(
+                    "You already have an active ride. Complete or cancel it before accepting another.");
+        }
+
         int updated = rideRepository.acceptRideIfAvailable(rideId, riderId);
 
         if (updated == 0) {
