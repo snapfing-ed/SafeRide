@@ -41,9 +41,25 @@ public class RateLimitFilter implements Filter {
     // production traffic, swap for a Caffeine cache with expireAfterAccess.
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
 
+    // Toggle for integration tests — shared Spring context across test
+    // classes means a shared bucket map, which blows through real limits
+    // fast when many tests each call /auth/**. Default true everywhere;
+    // only the integration-test profile sets this false, and the one
+    // dedicated rate-limit test overrides it back to true for its own
+    // isolated context.
+    private final boolean enabled;
+
+    public RateLimitFilter(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
+        if (!enabled) {
+            chain.doFilter(request, response);
+            return;
+        }
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         RateLimitTier tier = resolveTier(httpRequest.getRequestURI());
         String clientKey = resolveClientKey(httpRequest);

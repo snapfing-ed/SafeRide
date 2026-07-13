@@ -60,3 +60,20 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// Week 8 Day 3 — integration testing
+dependencies {
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.20.4')
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+}
+
+// Docker API version pin — this project's native WSL Docker daemon (29.x)
+// dropped support below API 1.40, but docker-java's Testcontainers-invoked
+// validity probe defaults to the old 1.32 regardless of DOCKER_API_VERSION
+// env var. Setting it as a JVM system property on the test task is the
+// most reliable path — doesn't depend on shell env or Gradle daemon caching.
+tasks.named('test') {
+    systemProperty 'api.version', '1.41'
+}

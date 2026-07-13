@@ -16,8 +16,9 @@ import org.springframework.context.annotation.Configuration;
 public class FilterBeanConfig {
 
     @Bean
-    public RateLimitFilter rateLimitFilter() {
-        return new RateLimitFilter();
+    public RateLimitFilter rateLimitFilter(
+            @Value("${saferide.security.rate-limit.enabled:true}") boolean enabled) {
+        return new RateLimitFilter(enabled);
     }
 
     @Bean
@@ -26,8 +27,10 @@ public class FilterBeanConfig {
     }
 
     @Bean
-    public ApiKeyFilter apiKeyFilter(@Value("${saferide.mobile.api-key}") String mobileApiKey) {
-        return new ApiKeyFilter(mobileApiKey);
+    public ApiKeyFilter apiKeyFilter(
+            @Value("${saferide.mobile.api-key}") String mobileApiKey,
+            @Value("${saferide.security.api-key.enabled:true}") boolean enabled) {
+        return new ApiKeyFilter(mobileApiKey, enabled);
     }
 
     @Bean

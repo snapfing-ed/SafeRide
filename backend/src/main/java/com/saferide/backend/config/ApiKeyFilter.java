@@ -33,14 +33,20 @@ public class ApiKeyFilter implements Filter {
     );
 
     private final String expectedApiKey;
+    private final boolean enabled; // see RateLimitFilter for why this exists
 
-    public ApiKeyFilter(String expectedApiKey) {
+    public ApiKeyFilter(String expectedApiKey, boolean enabled) {
         this.expectedApiKey = expectedApiKey;
+        this.enabled = enabled;
     }
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
+        if (!enabled) {
+            chain.doFilter(request, response);
+            return;
+        }
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         String path = httpRequest.getRequestURI();
 

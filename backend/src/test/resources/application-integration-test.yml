@@ -1,0 +1,26 @@
+# Active profile for the Testcontainers-based integration suite.
+# spring.datasource.* is intentionally absent — BaseIntegrationTest sets it
+# dynamically via @DynamicPropertySource once the container is running.
+# spring.flyway.enabled is NOT overridden here — it stays true (inherited
+# from application.yml), so real migrations run against the real container.
+
+saferide:
+  jwt:
+    secret: integration-test-secret-key-minimum-32-characters-long
+    access-token-expiry-ms: 900000
+    refresh-token-expiry-ms: 604800000
+    issuer: saferide-integration-test
+  storage:
+    upload-dir: /tmp/saferide-integration-test-uploads
+  mobile:
+    api-key: unused-when-disabled-below
+  security:
+    rate-limit:
+      enabled: false   # shared context across test classes would blow the real limit
+    api-key:
+      enabled: false    # dedicated test overrides this back to true for its own context
+
+logging:
+  level:
+    com.saferide: INFO
+    org.springframework.security: WARN
