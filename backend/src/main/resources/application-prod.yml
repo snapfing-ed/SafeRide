@@ -6,10 +6,8 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:5}
-
   jpa:
     show-sql: false
-
   mail:
     username: ${SAFERIDE_MAIL_USERNAME}
     password: ${SAFERIDE_MAIL_PASSWORD}
@@ -30,12 +28,14 @@ logging:
     org.springframework.security: WARN
     org.flywaydb: INFO
 
+# SafeRide config — ALL of it lives under this ONE saferide: block, same
+# rule as application.yml. Do not add a second top-level saferide: key
+# anywhere in this file — SnakeYAML treats duplicates as a hard parse
+# error, not a merge.
 saferide:
   jwt:
     # No fallback — prod must fail fast on missing secret rather than boot
     # with a guessable default.
     secret: ${SAFERIDE_JWT_SECRET}
-
-saferide:
   mobile:
     api-key: ${SAFERIDE_MOBILE_API_KEY}
