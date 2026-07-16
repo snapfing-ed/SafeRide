@@ -1,0 +1,57 @@
+# Local/dev environment for collaborators. Clone the repo, copy .env.example
+# to .env, fill in real values, then: docker compose up
+#
+# This is NOT the production deployment topology — prod uses a managed
+# database service, not a Postgres container. This file exists so anyone
+# cloning the repo gets a working backend + database with one command,
+# without installing Postgres locally or fighting the networking issues
+# this project's own author spent hours debugging.
+
+services:
+  db:
+    image: postgres:16
+    container_name: saferide-db
+    environment:
+      POSTGRES_DB: saferide_db
+      POSTGRES_USER: ${DB_USERNAME:-saferide}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    ports:
+      - "5433:5432"   # remapped host-side — native Postgres already owns 5432 on
+                       # this machine (pid 3457). Internal Docker DNS resolution
+                       # (backend -> db:5432) is unaffected by this host-side change.
+    volumes:
+      - saferide_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-saferide}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: saferide-backend
+    depends_on:
+      db:
+        condition: service_healthy   # wait for Postgres to actually accept connections,
+                                      # not just for the container to start
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db          # Compose's internal DNS — resolves to the db service automatically
+      DB_PORT: 5432
+      DB_NAME: saferide_db
+      DB_USERNAME: ${DB_USERNAME:-saferide}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      SAFERIDE_JWT_SECRET: ${SAFERIDE_JWT_SECRET}
+      SAFERIDE_MOBILE_API_KEY: ${SAFERIDE_MOBILE_API_KEY}
+      SAFERIDE_MAIL_USERNAME: ${SAFERIDE_MAIL_USERNAME:-}
+      SAFERIDE_MAIL_PASSWORD: ${SAFERIDE_MAIL_PASSWORD:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - saferide_uploads:/app/uploads   # survives container restarts, per-machine
+
+volumes:
+  saferide_pgdata:
+  saferide_uploads:
