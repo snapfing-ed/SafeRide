@@ -48,6 +48,11 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/auth/**",
             "/api/v1/health/**",
+            "/actuator/health/**",  // container/orchestrator liveness probes —
+                                     // Docker HEALTHCHECK, ECS, k8s, load balancers
+                                     // all hit this unauthenticated by convention;
+                                     // show-details is already "never" in prod so
+                                     // nothing sensitive leaks
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
@@ -59,7 +64,6 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // BCrypt with strength 12 – good balance of security and performance
         return new BCryptPasswordEncoder(12);
     }
 
@@ -80,11 +84,10 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Allow Android app, web admin dashboard, and local development
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:*",
-                "https://*.saferide.app",   // production web dashboard
-                "capacitor://localhost",     // if using Capacitor wrapper
+                "https://*.saferide.app",
+                "capacitor://localhost",
                 "ionic://localhost"
         ));
 
@@ -94,11 +97,11 @@ public class SecurityConfig {
                 "Content-Type",
                 "X-Requested-With",
                 "Accept",
-                "X-Device-Id"         // SafeRide custom header for device tracking
+                "X-Device-Id"
         ));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
-        configuration.setMaxAge(3600L); // cache preflight for 1 hour
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -108,20 +111,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // Disable CSRF – we use stateless JWT, so CSRF tokens are not needed
                 .csrf(AbstractHttpConfigurer::disable)
-
-                // Apply CORS configuration
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-                // Return 401 for unauthenticated requests (no redirect to login page)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
-
-                // Stateless session – no HttpSession will be created or used
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-
-                // Route authorization rules
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -129,23 +123,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
                         .anyRequest().authenticated()
                 )
-
-                // Wire in the custom UserDetailsService + BCrypt
                 .authenticationProvider(authenticationProvider())
-
-                // ─── Custom filter chain ────────────────────────────────────
-                // Spring Security only knows a custom filter's position AFTER
-                // it has been anchored to something — anchoring to a not-yet-
-                // anchored custom class throws "does not have a registered
-                // order". So this chain is built from the one known Spring
-                // Security anchor (UsernamePasswordAuthenticationFilter)
-                // outward, each new filter anchored to the previous custom
-                // filter once IT is registered. Do not reorder these without
-                // keeping that constraint in mind.
-                //
-                // Resulting runtime order:
-                //   SecurityHeadersFilter -> ApiKeyFilter -> RateLimitFilter
-                //   -> JwtAuthenticationFilter -> UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(apiKeyFilter, RateLimitFilter.class)

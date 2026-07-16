@@ -12,6 +12,12 @@ spring:
     username: ${SAFERIDE_MAIL_USERNAME}
     password: ${SAFERIDE_MAIL_PASSWORD}
 
+# ALL management.* config lives under this ONE block. Do not add a second
+# top-level management: key anywhere in this file — SnakeYAML treats
+# duplicate top-level keys as a hard parse error, not a merge. (This
+# exact mistake happened once already during Day 4 Docker prep — an
+# append-only script added a second management: block instead of
+# merging into this one, crashing every boot with DuplicateKeyException.)
 management:
   endpoints:
     web:
@@ -20,6 +26,12 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      enabled: false   # async, fire-and-forget notifications — a Gmail SMTP
+                        # hiccup or stale credential should never take down
+                        # the aggregate /actuator/health status that
+                        # orchestrator liveness probes depend on
 
 logging:
   level:

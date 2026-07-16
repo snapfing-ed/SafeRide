@@ -60,6 +60,9 @@ management:
   info:
     env:
       enabled: true
+  health:
+    mail:
+      enabled: false   # async, non-critical — should never flip the aggregate health status
 
 info:
   app:

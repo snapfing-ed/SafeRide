@@ -1,0 +1,29 @@
+# Build output — regenerated inside the container
+build/
+bin/
+.gradle/
+
+# Local dev artifacts
+uploads/
+logs/
+*.log
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Version control
+.git/
+.gitignore
+
+# Local-only files that should never enter an image
+*.env
+.env
+**/application-dev.yml
+
+# WSL/Windows artifacts seen in this project's tree
+*:Zone.Identifier
+*.save
+wget-log
