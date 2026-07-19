@@ -17,6 +17,9 @@ management:
   endpoint:
     health:
       show-details: always   # staging only — helps debugging, not exposed in prod
+  health:
+    mail:
+      enabled: false   # same reasoning as prod — see application-prod.yml
 
 logging:
   level:
@@ -24,12 +27,15 @@ logging:
     org.springframework.security: DEBUG
     org.flywaydb: INFO
 
+# ALL saferide.* config lives under this ONE block — same rule as
+# application.yml and application-prod.yml. A duplicate top-level
+# saferide: key here would crash every staging boot with
+# DuplicateKeyException, caught during Day 4 env-var audit before
+# Day 5's first staging deploy ever hit it.
 saferide:
   jwt:
     # No default fallback here on purpose — staging should fail fast at
     # startup if SAFERIDE_JWT_SECRET isn't set, not silently run on a dev key.
     secret: ${SAFERIDE_JWT_SECRET}
-
-saferide:
   mobile:
     api-key: ${SAFERIDE_MOBILE_API_KEY}
