@@ -27,19 +27,94 @@ class AuthService {
         '/auth/login',
         data: {'email': email, 'password': password},
       );
-
       final data = response.data['data'] as Map<String, dynamic>;
       final authResponse = AuthResponse.fromJson(data);
-
       await _tokenStorage.saveToken(
         accessToken: authResponse.accessToken,
         refreshToken: authResponse.refreshToken,
+        accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
       );
-
       return authResponse;
     } on DioException catch (e) {
       throw AuthException(_extractErrorMessage(e));
     }
+  }
+
+  Future<AuthResponse> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    required String phoneNumber,
+    required String role,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/auth/register',
+        data: {
+          'firstName': firstName,
+          'lastName': lastName,
+          'email': email,
+          'password': password,
+          // Backend treats phoneNumber as optional — send null instead of
+          // an empty string so it doesn't collide with a real @Pattern check.
+          'phoneNumber': phoneNumber.isEmpty ? null : phoneNumber,
+          'role': role,
+        },
+      );
+      final data = response.data['data'] as Map<String, dynamic>;
+      final authResponse = AuthResponse.fromJson(data);
+      await _tokenStorage.saveToken(
+        accessToken: authResponse.accessToken,
+        refreshToken: authResponse.refreshToken,
+        accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
+      );
+      return authResponse;
+    } on DioException catch (e) {
+      throw AuthException(_extractErrorMessage(e));
+    }
+  }
+
+  /// The real route-guard check. Not "does a token exist" —
+  /// "is there a token that will actually work right now."
+  /// Expired access token gets silently refreshed using the refresh
+  /// token; only a hard failure (refresh token also dead/revoked)
+  /// results in being sent back to Login.
+  Future<bool> hasValidSession() async {
+    final hasSession = await _tokenStorage.hasStoredSession();
+    if (!hasSession) return false;
+
+    final expired = await _tokenStorage.isAccessTokenExpired();
+    if (!expired) return true;
+
+    return await _tryRefresh();
+  }
+
+  Future<bool> _tryRefresh() async {
+    final refreshToken = await _tokenStorage.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+
+    try {
+      final response = await _apiClient.dio.post(
+        '/auth/refresh',
+        data: {'refreshToken': refreshToken},
+      );
+      final data = response.data['data'] as Map<String, dynamic>;
+      final authResponse = AuthResponse.fromJson(data);
+      await _tokenStorage.saveToken(
+        accessToken: authResponse.accessToken,
+        refreshToken: authResponse.refreshToken,
+        accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
+      );
+      return true;
+    } on DioException {
+      await _tokenStorage.clear();
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _tokenStorage.clear();
   }
 
   String _extractErrorMessage(DioException e) {
@@ -55,42 +130,6 @@ class AuthService {
         return 'Cannot reach SafeRide servers. Check your connection.';
       default:
         return 'Login failed. Please try again.';
-    }
-  }
-
-  Future<AuthResponse> register({
-    required String firstName,
-    required String lastName,
-    required String email,
-    required String password,
-    String? phoneNumber,
-    required String role, // 'RIDER' or 'CUSTOMER'
-  }) async {
-    try {
-      final response = await _apiClient.dio.post(
-        '/auth/register',
-        data: {
-          'firstName': firstName,
-          'lastName': lastName,
-          'email': email,
-          'password': password,
-          if (phoneNumber != null && phoneNumber.isNotEmpty)
-            'phoneNumber': phoneNumber,
-          'role': role,
-        },
-      );
-
-      final data = response.data['data'] as Map<String, dynamic>;
-      final authResponse = AuthResponse.fromJson(data);
-
-      await _tokenStorage.saveToken(
-        accessToken: authResponse.accessToken,
-        refreshToken: authResponse.refreshToken,
-      );
-
-      return authResponse;
-    } on DioException catch (e) {
-      throw AuthException(_extractErrorMessage(e));
     }
   }
 }

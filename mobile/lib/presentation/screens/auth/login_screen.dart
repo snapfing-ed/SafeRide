@@ -2,9 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/safe_ride_button.dart';
 
 import '../../../data/services/auth_service.dart';
-import '../../../core/storage/token_storage.dart';
 import '../home/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -40,22 +40,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (value == null || value.isEmpty) return 'Password is required';
     return null;
   }
-
-  @override
-  void initState() {
-    super.initState();
-    _checkExistingSession();
-  }
-
-  Future<void> _checkExistingSession() async {
-    final hasToken = await TokenStorage.instance.hasValidToken();
-    if (hasToken && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
-      );
-    }
-  }
-
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
@@ -191,37 +175,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      elevation: 2,
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                        : const Text(
-                      'Login',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+
+                SafeRideButton(
+                  label: 'Login',
+                  isLoading: _isLoading,
+                  onPressed: _handleLogin,
                 ),
+
                 const SizedBox(height: 24),
                 Center(
                   child: RichText(

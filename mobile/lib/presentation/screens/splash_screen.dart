@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/network/api_client.dart';
+import '../../data/services/auth_service.dart';
 import 'auth/login_screen.dart';
+import 'home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,7 +14,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
-  final ApiClient _apiClient = ApiClient();
+  final AuthService _authService = AuthService();
 
   @override
   void initState() {
@@ -23,32 +24,36 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(seconds: 3),
     )..repeat(reverse: true);
 
-    _checkBackendAndNavigate();
+    _resolveSessionAndNavigate();
   }
 
-  Future<void> _checkBackendAndNavigate() async {
-    // Ensure the splash screen has at least one frame to render
+  Future<void> _resolveSessionAndNavigate() async {
     await Future.delayed(Duration.zero);
     if (!mounted) return;
 
     final stopwatch = Stopwatch()..start();
+
+    // The ONLY place session validity is decided. Checks token expiry
+    // locally and silently refreshes via the refresh token if needed —
+    // a stored token string alone is never treated as "logged in."
+    bool isValid = false;
     try {
-      // Small timeout for health check so we don't hang if backend is down
-      await _apiClient.dio.get('/health').timeout(const Duration(seconds: 3));
+      isValid = await _authService.hasValidSession().timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Silent catch: we want to proceed to login even if health check fails
+      isValid = false;
     }
-    
+
     final elapsed = stopwatch.elapsed;
-    const minimumDisplayTime = Duration(milliseconds: 2500);
-    
+    const minimumDisplayTime = Duration(milliseconds: 2000);
     if (elapsed < minimumDisplayTime) {
       await Future.delayed(minimumDisplayTime - elapsed);
     }
-    
+
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(
+        builder: (_) => isValid ? const HomeScreen() : const LoginScreen(),
+      ),
     );
   }
 
@@ -63,7 +68,6 @@ class _SplashScreenState extends State<SplashScreen>
     final Animation<double> pulseAnimation = Tween(begin: 1.0, end: 1.08).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-
     final Animation<double> opacityAnimation = Tween(begin: 0.8, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
@@ -91,9 +95,7 @@ class _SplashScreenState extends State<SplashScreen>
                             height: 160,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.10),
-                              ),
+                              border: Border.all(color: Colors.white.withOpacity(0.10)),
                             ),
                           ),
                           Container(
@@ -101,16 +103,10 @@ class _SplashScreenState extends State<SplashScreen>
                             height: 128,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.20),
-                              ),
+                              border: Border.all(color: Colors.white.withOpacity(0.20)),
                             ),
                           ),
-                          const Icon(
-                            Icons.motorcycle,
-                            size: 100,
-                            color: Colors.white,
-                          ),
+                          const Icon(Icons.motorcycle, size: 100, color: Colors.white),
                           Positioned(
                             bottom: 0,
                             right: 0,
@@ -120,11 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
                                 color: AppColors.primaryContainer,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
-                                Icons.verified_user,
-                                size: 24,
-                                color: Colors.white,
-                              ),
+                              child: const Icon(Icons.verified_user, size: 24, color: Colors.white),
                             ),
                           ),
                         ],
@@ -152,11 +144,7 @@ class _SplashScreenState extends State<SplashScreen>
                 children: [
                   Text(
                     'Your Safety, Our Priority',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.70),
-                      fontSize: 16,
-                      letterSpacing: 0.5,
-                    ),
+                    style: TextStyle(color: Colors.white.withOpacity(0.70), fontSize: 16, letterSpacing: 0.5),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -174,11 +162,7 @@ class _SplashScreenState extends State<SplashScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.location_on,
-                        size: 18,
-                        color: Colors.white.withOpacity(0.60),
-                      ),
+                      Icon(Icons.location_on, size: 18, color: Colors.white.withOpacity(0.60)),
                       const SizedBox(width: 4),
                       Text(
                         'Africa',
