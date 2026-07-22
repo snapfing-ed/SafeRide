@@ -4,6 +4,7 @@ import com.saferide.backend.auth.dto.LoginRequest;
 import com.saferide.backend.auth.dto.RefreshTokenRequest;
 import com.saferide.backend.auth.dto.RegisterRequest;
 import com.saferide.backend.auth.dto.AuthResponse;
+import com.saferide.backend.config.JwtProperties;
 import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
@@ -29,9 +30,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
-
-    private static final long ACCESS_EXPIRY_SECONDS  = 900L;
-    private static final long REFRESH_EXPIRY_SECONDS = 604_800L;
+    private final JwtProperties jwtProperties;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -94,8 +93,8 @@ public class AuthService {
                 .accessToken(jwtUtils.generateAccessToken(userDetails))
                 .refreshToken(jwtUtils.generateRefreshToken(userDetails))
                 .tokenType("Bearer")
-                .accessTokenExpiresIn(ACCESS_EXPIRY_SECONDS)
-                .refreshTokenExpiresIn(REFRESH_EXPIRY_SECONDS)
+                .accessTokenExpiresIn(jwtProperties.getAccessTokenExpiryMs() / 1000)
+                .refreshTokenExpiresIn(jwtProperties.getRefreshTokenExpiryMs() / 1000)
                 .user(mapUserInfo(user))
                 .build();
     }
@@ -105,8 +104,8 @@ public class AuthService {
                 .accessToken(jwtUtils.generateAccessToken(userDetails))
                 .refreshToken(jwtUtils.generateRefreshToken(userDetails))
                 .tokenType("Bearer")
-                .accessTokenExpiresIn(ACCESS_EXPIRY_SECONDS)
-                .refreshTokenExpiresIn(REFRESH_EXPIRY_SECONDS)
+                .accessTokenExpiresIn(jwtProperties.getAccessTokenExpiryMs() / 1000)
+                .refreshTokenExpiresIn(jwtProperties.getRefreshTokenExpiryMs() / 1000)
                 .user(mapUserInfo(user))
                 .build();
     }
