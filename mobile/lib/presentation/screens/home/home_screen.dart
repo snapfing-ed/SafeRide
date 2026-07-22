@@ -1,12 +1,176 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/services/rider_service.dart';
+import '../../../data/models/rider_profile.dart';
+import '../rider/rider_registration_screen.dart';
+import '../rider/document_upload_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _riderService = RiderService();
+
+  // null = still checking, or definitively "not applicable" (e.g. CUSTOMER
+  // account — a 403 here just means this user isn't a rider, not an error).
+  RiderProfile? _riderProfile;
+  bool _needsRiderRegistration = false;
+  bool _checkingRiderStatus = true;
+  bool _hasUploadedAnyDocument = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkRiderStatus();
+  }
+
+  Future<void> _checkRiderStatus() async {
+    try {
+      final profile = await _riderService.getProfile();
+      bool hasDocuments = false;
+      
+      if (profile.verificationStatus == 'PENDING') {
+        try {
+          final docs = await _riderService.getDocuments();
+          hasDocuments = docs.isNotEmpty;
+        } catch (_) {
+          // Default to false if check fails
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _riderProfile = profile;
+        _hasUploadedAnyDocument = hasDocuments;
+        _checkingRiderStatus = false;
+      });
+    } on RiderServiceException catch (e) {
+      if (!mounted) return;
+      // A 404 here means: valid RIDER account, no profile submitted yet.
+      // A 403 means: this account isn't a RIDER at all (e.g. CUSTOMER) —
+      // silently skip the banner, nothing wrong.
+      final isNotFound = e.message.toLowerCase().contains('not found');
+      setState(() {
+        _needsRiderRegistration = isNotFound;
+        _checkingRiderStatus = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _checkingRiderStatus = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Home — built in a later step')),
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!_checkingRiderStatus) _buildRiderStatusBanner(),
+            const Expanded(
+              child: Center(child: Text('Home — ride features built in Week 11+')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRiderStatusBanner() {
+    if (_needsRiderRegistration) {
+      return _Banner(
+        icon: Icons.badge_outlined,
+        message: 'Complete your rider verification to start accepting rides.',
+        actionLabel: 'Get Verified',
+        color: AppColors.primary,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const RiderRegistrationScreen()),
+        ),
+      );
+    }
+
+    if (_riderProfile != null && _riderProfile!.verificationStatus == 'PENDING') {
+      if (!_hasUploadedAnyDocument) {
+        return _Banner(
+          icon: Icons.upload_file_outlined,
+          message: 'License submitted. Now upload your documents to complete verification.',
+          actionLabel: 'Upload Documents',
+          color: AppColors.primary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DocumentUploadScreen()),
+          ),
+        );
+      }
+      return const _Banner(
+        icon: Icons.hourglass_top,
+        message: 'Your documents are under review. We\'ll notify you once approved.',
+        color: Colors.orange,
+      );
+    }
+
+    if (_riderProfile != null && _riderProfile!.verificationStatus == 'REJECTED') {
+      return _Banner(
+        icon: Icons.error_outline,
+        message: _riderProfile!.rejectionReason != null
+            ? 'Verification rejected: ${_riderProfile!.rejectionReason}'
+            : 'Your verification was rejected. Please review and resubmit.',
+        actionLabel: 'Upload Documents',
+        color: AppColors.error,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const DocumentUploadScreen()),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+}
+
+class _Banner extends StatelessWidget {
+  final IconData icon;
+  final String message;
+  final String? actionLabel;
+  final Color color;
+  final VoidCallback? onTap;
+
+  const _Banner({
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    required this.color,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(message, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500)),
+          ),
+          if (actionLabel != null && onTap != null)
+            TextButton(
+              onPressed: onTap,
+              child: Text(actionLabel!, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+            ),
+        ],
+      ),
     );
   }
 }

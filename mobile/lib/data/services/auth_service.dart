@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/token_storage.dart';
@@ -119,8 +120,15 @@ class AuthService {
 
   String _extractErrorMessage(DioException e) {
     final responseData = e.response?.data;
-    if (responseData is Map && responseData['message'] != null) {
-      return responseData['message'].toString();
+    debugPrint('--- Error Response ---');
+    debugPrint('Status Code: ${e.response?.statusCode}');
+    debugPrint('Data: $responseData');
+    
+    if (responseData is Map) {
+      final error = responseData['error'];
+      final message = responseData['message'];
+      if (error != null && error.toString().isNotEmpty) return error.toString();
+      if (message != null) return message.toString();
     }
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
@@ -129,7 +137,7 @@ class AuthService {
       case DioExceptionType.connectionError:
         return 'Cannot reach SafeRide servers. Check your connection.';
       default:
-        return 'Login failed. Please try again.';
+        return 'Request failed. Please try again.';
     }
   }
 }
