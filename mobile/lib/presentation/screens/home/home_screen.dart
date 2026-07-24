@@ -4,6 +4,7 @@ import '../../../data/services/rider_service.dart';
 import '../../../data/models/rider_profile.dart';
 import '../rider/rider_registration_screen.dart';
 import '../rider/document_upload_screen.dart';
+import '../rider/rider_profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,10 +14,61 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int _currentTab = 0;
+
+  static const _tabs = [
+    _HomeTab(),
+    _RidesTabPlaceholder(),
+    RiderProfileScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
+      body: SafeArea(
+        child: IndexedStack(
+          index: _currentTab,
+          children: _tabs,
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentTab,
+        onDestinationSelected: (i) => setState(() => _currentTab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.motorcycle_outlined), selectedIcon: Icon(Icons.motorcycle), label: 'Rides'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
+
+class _RidesTabPlaceholder extends StatelessWidget {
+  const _RidesTabPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: Text('Ride features built in a later step'));
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// Everything below is your existing Home tab content, unchanged
+// other than being wrapped in its own widget.
+// ─────────────────────────────────────────────────────────────
+
+class _HomeTab extends StatefulWidget {
+  const _HomeTab();
+
+  @override
+  State<_HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<_HomeTab> {
   final _riderService = RiderService();
 
-  // null = still checking, or definitively "not applicable" (e.g. CUSTOMER
-  // account — a 403 here just means this user isn't a rider, not an error).
   RiderProfile? _riderProfile;
   bool _needsRiderRegistration = false;
   bool _checkingRiderStatus = true;
@@ -32,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final profile = await _riderService.getProfile();
       bool hasDocuments = false;
-      
+
       if (profile.verificationStatus == 'PENDING') {
         try {
           final docs = await _riderService.getDocuments();
@@ -50,10 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     } on RiderServiceException catch (e) {
       if (!mounted) return;
-      // A 404 here means: valid RIDER account, no profile submitted yet.
-      // A 403 means: this account isn't a RIDER at all (e.g. CUSTOMER) —
-      // silently skip the banner, nothing wrong.
-      final isNotFound = e.message.toLowerCase().contains('not found');
+      final isNotFound = e.statusCode == 404;
       setState(() {
         _needsRiderRegistration = isNotFound;
         _checkingRiderStatus = false;
@@ -66,18 +115,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLow,
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (!_checkingRiderStatus) _buildRiderStatusBanner(),
-            const Expanded(
-              child: Center(child: Text('Home — ride features built in Week 11+')),
-            ),
-          ],
+    return Column(
+      children: [
+        if (!_checkingRiderStatus) _buildRiderStatusBanner(),
+        const Expanded(
+          child: Center(child: Text('Home — ride features built in Week 11+')),
         ),
-      ),
+      ],
     );
   }
 

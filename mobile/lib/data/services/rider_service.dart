@@ -7,7 +7,8 @@ import '../models/document.dart';
 
 class RiderServiceException implements Exception {
   final String message;
-  RiderServiceException(this.message);
+  final int? statusCode;
+  RiderServiceException(this.message, {this.statusCode});
   @override
   String toString() => message;
 }
@@ -26,7 +27,7 @@ class RiderService {
       final data = response.data['data'] as Map<String, dynamic>;
       return RiderProfile.fromJson(data);
     } on DioException catch (e) {
-      throw RiderServiceException(_extractErrorMessage(e));
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
     }
   }
 
@@ -36,7 +37,7 @@ class RiderService {
       final data = response.data['data'] as Map<String, dynamic>;
       return RiderProfile.fromJson(data);
     } on DioException catch (e) {
-      throw RiderServiceException(_extractErrorMessage(e));
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
     }
   }
 
@@ -63,7 +64,7 @@ class RiderService {
       final data = response.data['data'] as Map<String, dynamic>;
       return DocumentUploadResponse.fromJson(data);
     } on DioException catch (e) {
-      throw RiderServiceException(_extractErrorMessage(e));
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
     }
   }
 
@@ -75,7 +76,7 @@ class RiderService {
           .map((e) => DocumentUploadResponse.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
-      throw RiderServiceException(_extractErrorMessage(e));
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
     }
   }
 
