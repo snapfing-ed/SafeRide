@@ -97,7 +97,8 @@ public class SecurityConfig {
                 "Content-Type",
                 "X-Requested-With",
                 "Accept",
-                "X-Device-Id"
+                "X-Device-Id",
+                "X-Api-Key"
         ));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
