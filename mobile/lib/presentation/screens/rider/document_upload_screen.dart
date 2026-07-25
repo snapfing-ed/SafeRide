@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_compressor.dart';
 import '../../../data/models/document.dart';
@@ -17,12 +18,9 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
   final _riderService = RiderService();
   final _picker = ImagePicker();
 
-  // Existing uploads, keyed by type — populated on load so already-uploaded
-  // docs show their real status instead of an empty picker.
   Map<String, DocumentUploadResponse> _uploaded = {};
   bool _loadingExisting = true;
 
-  // Local state per type while a new file is picked/compressing/uploading
   final Map<String, File?> _pendingFiles = {};
   final Map<String, double> _uploadProgress = {};
   final Map<String, bool> _uploading = {};
@@ -61,6 +59,62 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     });
   }
 
+  /// PDFs are not compressed - ImageCompressor only handles image formats,
+  /// and the backend already accepts application/pdf directly
+  /// (FileStorageService.ALLOWED_TYPES), so the picked file goes straight
+  /// into the pending slot.
+  Future<void> _pickPdf(SafeRideDocumentType type) async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    if (result == null || result.files.single.path == null) return;
+
+    if (!mounted) return;
+    setState(() {
+      _pendingFiles[type.apiValue] = File(result.files.single.path!);
+    });
+  }
+
+  Future<void> _showSourceSheet(SafeRideDocumentType type) async {
+    await showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+              title: const Text('Take a photo'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _pickImage(type, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+              title: const Text('Choose from gallery'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _pickImage(type, ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary),
+              title: const Text('Choose a PDF file'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _pickPdf(type);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _upload(SafeRideDocumentType type) async {
     final file = _pendingFiles[type.apiValue];
     if (file == null) return;
@@ -86,7 +140,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
         _uploading[type.apiValue] = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${type.displayName} uploaded — pending review.')),
+        SnackBar(content: Text('${type.displayName} uploaded - pending review.')),
       );
     } on RiderServiceException catch (e) {
       if (!mounted) return;
@@ -102,7 +156,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     return Scaffold(
       backgroundColor: AppColors.surfaceContainerLow,
       appBar: AppBar(
-        title: const Text('Upload Documents'),
+        title: const Text('My Documents'),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.primary,
         elevation: 0,
@@ -121,7 +175,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
               border: Border(left: BorderSide(color: AppColors.primary, width: 4)),
             ),
             child: const Text(
-              'Please provide clear photos of your official documents. '
+              'Please provide clear photos or PDF scans of your official documents. '
                   'Ensure all text is legible and edges are visible.',
               style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
             ),
@@ -136,8 +190,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                 isCompressing: _compressing[type.apiValue] ?? false,
                 isUploading: _uploading[type.apiValue] ?? false,
                 progress: _uploadProgress[type.apiValue] ?? 0,
-                onPickCamera: () => _pickImage(type, ImageSource.camera),
-                onPickGallery: () => _pickImage(type, ImageSource.gallery),
+                onPickSource: () => _showSourceSheet(type),
                 onUpload: () => _upload(type),
               ),
             ),
@@ -154,8 +207,7 @@ class _DocumentCard extends StatelessWidget {
   final bool isCompressing;
   final bool isUploading;
   final double progress;
-  final VoidCallback onPickCamera;
-  final VoidCallback onPickGallery;
+  final VoidCallback onPickSource;
   final VoidCallback onUpload;
 
   const _DocumentCard({
@@ -165,10 +217,11 @@ class _DocumentCard extends StatelessWidget {
     required this.isCompressing,
     required this.isUploading,
     required this.progress,
-    required this.onPickCamera,
-    required this.onPickGallery,
+    required this.onPickSource,
     required this.onUpload,
   });
+
+  bool get _pendingIsPdf => pendingFile != null && pendingFile!.path.toLowerCase().endsWith('.pdf');
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +230,7 @@ class _DocumentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
+        border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +240,7 @@ class _DocumentCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.badge_outlined, color: AppColors.primary),
@@ -201,27 +254,50 @@ class _DocumentCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Preview: existing upload takes priority display over a pending
-          // re-pick, since re-picking replaces it only once uploaded again.
-          if (pendingFile != null)
+          if (pendingFile != null && !_pendingIsPdf)
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: Image.file(pendingFile!, height: 140, width: double.infinity, fit: BoxFit.cover),
             )
-          else if (existing != null)
+          else if (pendingFile != null && _pendingIsPdf)
             Container(
               height: 60,
               alignment: Alignment.centerLeft,
               child: Row(
                 children: [
-                  const Icon(Icons.insert_drive_file_outlined, color: AppColors.outline),
+                  const Icon(Icons.picture_as_pdf, color: AppColors.error),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(existing!.originalFileName, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                    child: Text(
+                      pendingFile!.path.split('/').last,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13),
+                    ),
                   ),
                 ],
               ),
-            ),
+            )
+          else if (existing != null)
+              Container(
+                height: 60,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    Icon(
+                      existing!.originalFileName.toLowerCase().endsWith('.pdf')
+                          ? Icons.picture_as_pdf
+                          : Icons.insert_drive_file_outlined,
+                      color: existing!.originalFileName.toLowerCase().endsWith('.pdf')
+                          ? AppColors.error
+                          : AppColors.outline,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(existing!.originalFileName, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                    ),
+                  ],
+                ),
+              ),
 
           if (isCompressing) const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
@@ -241,27 +317,15 @@ class _DocumentCard extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (!isUploading && !isCompressing) ...[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onPickCamera,
-                    icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                    label: const Text('Camera'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onPickGallery,
-                    icon: const Icon(Icons.photo_library_outlined, size: 18),
-                    label: const Text('Gallery'),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          if (!isUploading && !isCompressing)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onPickSource,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: Text(existing != null ? 'Replace Document' : 'Add Document'),
+              ),
+            ),
           if (pendingFile != null && !isUploading && !isCompressing)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -290,11 +354,11 @@ class _StatusBadge extends StatelessWidget {
     final (color, icon) = switch (status) {
       'APPROVED' => (Colors.green, Icons.check_circle),
       'REJECTED' => (AppColors.error, Icons.cancel),
-      _ => (Colors.orange, Icons.hourglass_top), // PENDING
+      _ => (Colors.orange, Icons.hourglass_top),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

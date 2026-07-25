@@ -2,6 +2,7 @@ class DocumentUploadResponse {
   final String documentId;
   final String documentType;
   final String originalFileName;
+  final String? filePath;
   final String status; // PENDING, APPROVED, REJECTED
   final DateTime uploadedAt;
 
@@ -9,6 +10,7 @@ class DocumentUploadResponse {
     required this.documentId,
     required this.documentType,
     required this.originalFileName,
+    this.filePath,
     required this.status,
     required this.uploadedAt,
   });
@@ -17,6 +19,7 @@ class DocumentUploadResponse {
     documentId: json['documentId'] as String,
     documentType: json['documentType'] as String,
     originalFileName: json['originalFileName'] as String? ?? '',
+    filePath: json['filePath'] as String?,
     status: json['status'] as String,
     uploadedAt: DateTime.parse(json['uploadedAt'] as String),
   );

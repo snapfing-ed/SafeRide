@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/models/rider_profile.dart';
 import '../../../data/models/vehicle.dart';
@@ -8,6 +11,9 @@ import '../../../data/services/rider_service.dart';
 import '../../../data/services/vehicle_service.dart';
 import 'add_vehicle_screen.dart';
 import 'edit_profile_screen.dart';
+import 'document_upload_screen.dart';
+import '../../widgets/secure_network_image.dart';
+import '../../../data/models/document.dart';
 
 class RiderProfileScreen extends StatefulWidget {
   const RiderProfileScreen({super.key});
@@ -20,12 +26,19 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
   final _userService = UserService();
   final _riderService = RiderService();
   final _vehicleService = VehicleService();
+  final _picker = ImagePicker();
 
   UserProfile? _userProfile;
-  RiderProfile? _riderProfile; // null if this account isn't a verified/registered rider
+  RiderProfile? _riderProfile;
   List<Vehicle> _vehicles = [];
   bool _isLoading = true;
   String? _loadError;
+
+  // Per-vehicle state while a photo is being picked/uploaded, keyed by vehicle id.
+  final Map<String, bool> _vehiclePhotoUploading = {};
+
+  DocumentUploadResponse? _profilePhoto;
+  bool _uploadingProfilePhoto = false;
 
   @override
   void initState() {
@@ -40,23 +53,19 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
     });
 
     try {
-      // UserProfile is mandatory — every account has one. Fetch it first
-      // so a failure here surfaces as a real error, not a blank screen.
       final userProfile = await _userService.getProfile();
 
-      // RiderProfile is optional — a CUSTOMER account or a RIDER who
-      // hasn't registered yet legitimately has none. Don't let its
-      // absence block the rest of the screen from rendering.
       RiderProfile? riderProfile;
       List<Vehicle> vehicles = [];
       try {
         riderProfile = await _riderService.getProfile();
         vehicles = await _vehicleService.getVehicles();
+        final docs = await _riderService.getDocuments();
+        _profilePhoto = docs.where((d) => d.documentType == 'PROFILE_PHOTO').firstOrNull;
       } on RiderServiceException {
-        // No rider profile yet — fine, just show personal info.
+        // No rider profile yet.
       } on VehicleServiceException {
-        // Rider profile exists but vehicle fetch failed — don't block
-        // the rest of the screen over this alone.
+        // Rider profile exists but vehicle fetch failed.
       }
 
       if (!mounted) return;
@@ -78,6 +87,151 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
         _loadError = 'Something went wrong loading your profile.';
         _isLoading = false;
       });
+    }
+  }
+
+  // ─── Profile photo upload ───────────────────────────────────────────
+
+  Future<void> _pickAndUploadProfilePhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picked = await _picker.pickImage(source: source, imageQuality: 90);
+    if (picked == null) return;
+
+    setState(() => _uploadingProfilePhoto = true);
+    try {
+      final compressed = await ImageCompressor.compress(File(picked.path));
+      final result = await _riderService.uploadDocument(
+        type: SafeRideDocumentType.profilePhoto,
+        file: compressed,
+      );
+      if (!mounted) return;
+      // Shown instantly - profile photos aren't subject to the same
+      // pending-review gate as license/ID documents, since the avatar
+      // is purely cosmetic and doesn't affect verification status.
+      setState(() => _profilePhoto = result);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile photo updated.'), backgroundColor: Colors.green),
+      );
+    } on RiderServiceException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
+      );
+    } finally {
+      if (mounted) setState(() => _uploadingProfilePhoto = false);
+    }
+  }
+
+  // ─── Vehicle photo upload ────────────────────────────────────────────
+
+  Future<void> _pickAndUploadVehiclePhoto(Vehicle vehicle) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picked = await _picker.pickImage(source: source, imageQuality: 90);
+    if (picked == null) return;
+
+    setState(() => _vehiclePhotoUploading[vehicle.id] = true);
+    try {
+      final compressed = await ImageCompressor.compress(File(picked.path));
+      await _vehicleService.uploadPhoto(
+        vehicleId: vehicle.id,
+        file: compressed,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vehicle photo updated.'), backgroundColor: Colors.green),
+      );
+      await _loadAll(); // Refresh to show new photo
+    } on VehicleServiceException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
+      );
+    } finally {
+      if (mounted) setState(() => _vehiclePhotoUploading[vehicle.id] = false);
+    }
+  }
+
+  Future<void> _confirmDeleteVehicle(Vehicle vehicle) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this vehicle?'),
+        content: Text(
+          '${vehicle.make} ${vehicle.model} (${vehicle.plateNumber}) will be permanently removed from your account. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await _vehicleService.deleteVehicle(vehicle.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vehicle removed.')),
+      );
+      await _loadAll();
+    } on VehicleServiceException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
+      );
     }
   }
 
@@ -117,6 +271,8 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
             if (_riderProfile != null) ...[
               _buildVehicleSection(),
               const SizedBox(height: 32),
+              _buildDocumentsSection(),
+              const SizedBox(height: 32),
             ],
           ],
         ),
@@ -127,11 +283,39 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
   Widget _buildHero(UserProfile user) {
     return Column(
       children: [
-        Container(
-          width: 96,
-          height: 96,
-          decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
-          child: Icon(Icons.person, color: AppColors.onPrimaryContainer, size: 48),
+        Stack(
+          children: [
+            GestureDetector(
+              onTap: _riderProfile != null ? _pickAndUploadProfilePhoto : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(48),
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                  child: _uploadingProfilePhoto
+                      ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                      : (_profilePhoto?.filePath != null
+                      ? SecureNetworkImage(relativePath: _profilePhoto!.filePath!, width: 96, height: 96)
+                      : Icon(Icons.person, color: AppColors.onPrimaryContainer, size: 48)),
+                ),
+              ),
+            ),
+            if (_riderProfile != null && !_uploadingProfilePhoto)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.fromBorderSide(BorderSide(color: Colors.white, width: 2)),
+                  ),
+                  child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 16),
         Text(
@@ -148,10 +332,10 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
 
   Widget _buildStatusBadge(String status) {
     final (bg, fg, icon) = switch (status) {
-      'APPROVED' => (Colors.green.withOpacity(0.1), Colors.green, Icons.check_circle),
-      'REJECTED' => (AppColors.error.withOpacity(0.1), AppColors.error, Icons.cancel),
-      'SUSPENDED' => (Colors.grey.withOpacity(0.1), Colors.grey, Icons.block),
-      _ => (Colors.orange.withOpacity(0.1), Colors.orange, Icons.error), // PENDING
+      'APPROVED' => (Colors.green.withValues(alpha: 0.1), Colors.green, Icons.check_circle),
+      'REJECTED' => (AppColors.error.withValues(alpha: 0.1), AppColors.error, Icons.cancel),
+      'SUSPENDED' => (Colors.grey.withValues(alpha: 0.1), Colors.grey, Icons.block),
+      _ => (Colors.orange.withValues(alpha: 0.1), Colors.orange, Icons.error),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -226,30 +410,75 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
+              border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.3)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.motorcycle, color: AppColors.primary),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: v.photoUrl != null
+                          ? SecureNetworkImage(
+                        relativePath: v.photoUrl!,
+                        width: 56,
+                        height: 56,
+                      )
+                          : Container(
+                        width: 56,
+                        height: 56,
+                        color: AppColors.surfaceContainerLow,
+                        child: const Icon(Icons.motorcycle, color: AppColors.primary),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${v.make} ${v.model}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          Text('${v.color} - ${v.plateNumber}',
+                              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, color: AppColors.onSurfaceVariant),
+                      onSelected: (value) {
+                        if (value == 'photo') _pickAndUploadVehiclePhoto(v);
+                        if (value == 'delete') _confirmDeleteVehicle(v);
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'photo',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.add_a_photo_outlined, size: 18, color: AppColors.primary),
+                              const SizedBox(width: 8),
+                              Text(v.photoUrl != null ? 'Change Photo' : 'Add Photo'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                              SizedBox(width: 8),
+                              Text('Remove Vehicle', style: TextStyle(color: AppColors.error)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${v.make} ${v.model}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      Text('${v.color} • ${v.plateNumber}',
-                          style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
-                    ],
+                if (_vehiclePhotoUploading[v.id] == true)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: LinearProgressIndicator(),
                   ),
-                ),
               ],
             ),
           ),
@@ -266,6 +495,63 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 56),
             side: BorderSide(color: AppColors.outlineVariant, style: BorderStyle.solid, width: 2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDocumentsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Documents & Verification', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DocumentUploadScreen()),
+              );
+              _loadAll();
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.folder_outlined, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('My Documents', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        SizedBox(height: 2),
+                        Text(
+                          'License, ID, permit, and profile photo',
+                          style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.outline),
+                ],
+              ),
+            ),
           ),
         ),
       ],

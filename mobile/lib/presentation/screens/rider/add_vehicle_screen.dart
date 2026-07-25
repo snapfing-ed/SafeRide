@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../data/services/vehicle_service.dart';
 import '../../widgets/safe_ride_button.dart';
 
@@ -18,6 +21,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   final _colorController = TextEditingController();
   final _plateController = TextEditingController();
   final _vehicleService = VehicleService();
+  final _picker = ImagePicker();
+
+  File? _pendingPhoto;
   bool _isLoading = false;
 
   @override
@@ -40,22 +46,74 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     return null;
   }
 
+  Future<void> _pickPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picked = await _picker.pickImage(source: source, imageQuality: 90);
+    if (picked == null) return;
+
+    final compressed = await ImageCompressor.compress(File(picked.path));
+    if (!mounted) return;
+    setState(() => _pendingPhoto = compressed);
+  }
+
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
-      await _vehicleService.addVehicle(
+      final vehicle = await _vehicleService.addVehicle(
         plateNumber: _plateController.text.trim(),
         make: _makeController.text.trim(),
         model: _modelController.text.trim(),
         year: int.parse(_yearController.text.trim()),
         color: _colorController.text.trim(),
       );
+
+      // Photo upload is best-effort after creation - the vehicle itself
+      // is already saved at this point, so a photo failure shouldn't
+      // block the rider from proceeding, just surface a heads-up.
+      if (_pendingPhoto != null) {
+        try {
+          await _vehicleService.uploadPhoto(vehicleId: vehicle.id, file: _pendingPhoto!);
+        } on VehicleServiceException catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Vehicle saved, but the photo failed to upload. You can add it later.'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
+        }
+      }
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vehicle added.'), backgroundColor: Colors.green),
       );
-      Navigator.of(context).pop(true); // signal caller to refresh
+      Navigator.of(context).pop(true);
     } on VehicleServiceException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -157,16 +215,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Photo/insurance upload — mockup shows these, but the backend
-              // Vehicle entity has no fields for them yet. Left as visual
-              // placeholders, disabled, rather than silently faking upload.
               _sectionHeader('Documentation'),
               const SizedBox(height: 12),
-              _disabledUploadCard(
-                icon: Icons.add_a_photo_outlined,
-                title: 'Vehicle Photo',
-                subtitle: 'Coming soon',
-              ),
+              _photoUploadCard(),
               const SizedBox(height: 12),
               _disabledUploadCard(
                 icon: Icons.description_outlined,
@@ -210,6 +261,42 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    );
+  }
+
+  Widget _photoUploadCard() {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: _pickPhoto,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.outlineVariant, width: 2),
+        ),
+        child: _pendingPhoto != null
+            ? Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.file(_pendingPhoto!, width: 56, height: 56, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text('Photo selected - tap to change', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ],
+        )
+            : Column(
+          children: [
+            const Icon(Icons.add_a_photo_outlined, color: AppColors.primary, size: 28),
+            const SizedBox(height: 8),
+            const Text('Vehicle Photo', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text('Tap to add (optional)', style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant)),
+          ],
+        ),
       ),
     );
   }

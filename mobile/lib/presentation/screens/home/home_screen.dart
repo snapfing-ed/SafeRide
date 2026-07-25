@@ -5,6 +5,7 @@ import '../../../data/models/rider_profile.dart';
 import '../rider/rider_registration_screen.dart';
 import '../rider/document_upload_screen.dart';
 import '../rider/rider_profile_screen.dart';
+import '../home/rider_dashboard.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -115,11 +116,24 @@ class _HomeTabState extends State<_HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    final showDashboard = !_checkingRiderStatus &&
+        _riderProfile != null &&
+        _riderProfile!.verificationStatus == 'APPROVED';
+
     return Column(
       children: [
         if (!_checkingRiderStatus) _buildRiderStatusBanner(),
-        const Expanded(
-          child: Center(child: Text('Home — ride features built in Week 11+')),
+        Expanded(
+          child: _checkingRiderStatus
+              ? const Center(child: CircularProgressIndicator())
+              : showDashboard
+              ? RiderDashboard(
+            profile: _riderProfile!,
+            onProfileUpdated: (updated) {
+              setState(() => _riderProfile = updated);
+            },
+          )
+              : const Center(child: Text('Complete verification to see your dashboard.')),
         ),
       ],
     );

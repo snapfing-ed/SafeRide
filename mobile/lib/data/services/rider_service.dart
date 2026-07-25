@@ -41,6 +41,26 @@ class RiderService {
     }
   }
 
+  Future<RiderProfile> goOnline() async {
+    try {
+      final response = await _apiClient.dio.post('/rider/online');
+      final data = response.data['data'] as Map<String, dynamic>;
+      return RiderProfile.fromJson(data);
+    } on DioException catch (e) {
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  Future<RiderProfile> goOffline() async {
+    try {
+      final response = await _apiClient.dio.post('/rider/offline');
+      final data = response.data['data'] as Map<String, dynamic>;
+      return RiderProfile.fromJson(data);
+    } on DioException catch (e) {
+      throw RiderServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
   Future<DocumentUploadResponse> uploadDocument({
     required SafeRideDocumentType type,
     required File file,

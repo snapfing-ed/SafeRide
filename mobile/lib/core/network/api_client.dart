@@ -90,7 +90,7 @@ class ApiClient {
         baseUrl: ApiConstants.baseUrl,
         headers: {
           'Accept': 'application/json',
-          'X-Mobile-Api-Key': ApiConstants.mobileApiKey,
+          'X-Api-Key': ApiConstants.mobileApiKey,
         },
       ));
       final response = await plainDio.post(

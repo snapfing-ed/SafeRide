@@ -6,6 +6,7 @@ class Vehicle {
   final int year;
   final String color;
   final bool active;
+  final String? photoUrl;
 
   Vehicle({
     required this.id,
@@ -15,6 +16,7 @@ class Vehicle {
     required this.year,
     required this.color,
     required this.active,
+    this.photoUrl,
   });
 
   factory Vehicle.fromJson(Map<String, dynamic> json) => Vehicle(
@@ -25,5 +27,6 @@ class Vehicle {
     year: json['year'] as int,
     color: json['color'] as String,
     active: json['active'] as bool? ?? true,
+    photoUrl: json['photoUrl'] as String?,
   );
 }
