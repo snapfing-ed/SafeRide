@@ -9,11 +9,13 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +50,38 @@ public class VehicleController {
         UUID userId = resolveUserId(principal);
         return ResponseEntity.ok(ApiResponse.success(
                 vehicleService.getVehicles(userId), "Vehicles retrieved."));
+    }
+
+    /**
+     * POST /api/v1/rider/vehicles/{id}/photo
+     * Accepts multipart/form-data with a "file" part (image only, no PDF
+     * for vehicle photos - reuses FileStorageService's existing type
+     * allowlist which already covers JPEG/PNG/WEBP).
+     */
+    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('RIDER')")
+    public ResponseEntity<ApiResponse<VehicleResponse>> uploadPhoto(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable UUID id,
+            @RequestPart("file") MultipartFile file
+    ) {
+        UUID userId = resolveUserId(principal);
+        VehicleResponse response = vehicleService.uploadPhoto(userId, id, file);
+        return ResponseEntity.ok(ApiResponse.success(response, "Vehicle photo updated."));
+    }
+
+    /**
+     * DELETE /api/v1/rider/vehicles/{id}
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('''RIDER''')")
+    public ResponseEntity<ApiResponse<Void>> deleteVehicle(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable UUID id
+    ) {
+        UUID userId = resolveUserId(principal);
+        vehicleService.deleteVehicle(userId, id);
+        return ResponseEntity.ok(ApiResponse.success(null, "Vehicle deleted."));
     }
 
     private UUID resolveUserId(UserDetails principal) {

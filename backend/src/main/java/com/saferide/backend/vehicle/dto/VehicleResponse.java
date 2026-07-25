@@ -17,6 +17,7 @@ public class VehicleResponse {
     private int year;
     private String color;
     private boolean active;
+    private String photoUrl;
 
     public static VehicleResponse from(Vehicle v) {
         return VehicleResponse.builder()
@@ -27,6 +28,7 @@ public class VehicleResponse {
                 .year(v.getYear())
                 .color(v.getColor())
                 .active(v.isActive())
+                .photoUrl(v.getPhotoUrl())
                 .build();
     }
 }
