@@ -5,6 +5,7 @@ import com.saferide.backend.notification.service.NotificationService;
 import com.saferide.backend.pricing.service.FareCalculationService;
 import com.saferide.backend.ride.dto.CancelRideRequest;
 import com.saferide.backend.ride.dto.CreateRideRequest;
+import com.saferide.backend.ride.dto.FareEstimateResponse;
 import com.saferide.backend.ride.dto.NewRideRequestEvent;
 import com.saferide.backend.ride.dto.RideResponse;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -246,6 +247,30 @@ public class RideService {
         log.info("Ride {} cancelled by {} ({})", rideId, cancelledBy, userId);
         broadcastStatus(ride);
         return RideResponse.from(ride);
+    }
+
+    // ─── Fare Estimate ─────────────────────────────────────────────────────
+
+    /**
+     * Straight-line (Haversine) pickup->dropoff estimate using the same
+     * uniform platform fare_tiers table used at ride completion (see
+     * completeRide()). Not persisted, no ride created -- pure calculation,
+     * called before the customer picks a rider. Fare is NOT rider-specific;
+     * every rider on the platform bills against the same tiers.
+     */
+    @Transactional(readOnly = true)
+    public FareEstimateResponse estimateFare(BigDecimal pickupLat, BigDecimal pickupLng,
+                                              BigDecimal dropoffLat, BigDecimal dropoffLng) {
+        double distance = DistanceCalculator.haversineKm(
+                pickupLat.doubleValue(), pickupLng.doubleValue(),
+                dropoffLat.doubleValue(), dropoffLng.doubleValue());
+        BigDecimal distanceKm = BigDecimal.valueOf(distance).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal fare = fareCalculationService.calculateFare(distanceKm);
+
+        return FareEstimateResponse.builder()
+                .distanceKm(distanceKm)
+                .estimatedFare(fare)
+                .build();
     }
 
     // ─── Reads ──────────────────────────────────────────────────────────────
