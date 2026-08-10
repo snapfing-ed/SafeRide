@@ -17,6 +17,7 @@ import java.util.UUID;
 public interface RideRepository extends JpaRepository<Ride, UUID> {
 
     boolean existsByCustomerIdAndStatusIn(UUID customerId, List<Ride.RideStatus> statuses);
+    long countByCustomerIdAndStatus(UUID customerId, Ride.RideStatus status);
 
     boolean existsByRiderIdAndStatusIn(UUID riderId, List<Ride.RideStatus> statuses);
 

@@ -4,6 +4,8 @@ import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.dto.ChangePasswordRequest;
 import com.saferide.backend.user.dto.UpdateUserRequest;
 import com.saferide.backend.user.dto.UserProfileResponse;
+import com.saferide.backend.ride.model.Ride;
+import com.saferide.backend.ride.repository.RideRepository;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +22,14 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final RideRepository rideRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         User user = findById(userId);
-        return UserProfileResponse.fromUser(user);
+        long totalRides = rideRepository.countByCustomerIdAndStatus(userId, Ride.RideStatus.COMPLETED);
+        return UserProfileResponse.fromUser(user, totalRides);
     }
 
     @Transactional
@@ -41,10 +45,13 @@ public class UserService {
         user.setLastName(request.getLastName());
         user.setEmail(request.getEmail().toLowerCase().trim());
         user.setPhoneNumber(request.getPhoneNumber());
+        user.setEmergencyContactName(request.getEmergencyContactName());
+        user.setEmergencyContactPhone(request.getEmergencyContactPhone());
 
         user = userRepository.save(user);
         log.info("User {} updated their profile.", user.getEmail());
-        return UserProfileResponse.fromUser(user);
+        long totalRides = rideRepository.countByCustomerIdAndStatus(userId, Ride.RideStatus.COMPLETED);
+        return UserProfileResponse.fromUser(user, totalRides);
     }
 
     @Transactional
