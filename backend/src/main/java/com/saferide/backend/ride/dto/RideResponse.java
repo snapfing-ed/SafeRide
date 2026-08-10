@@ -1,6 +1,7 @@
 package com.saferide.backend.ride.dto;
 
 import com.saferide.backend.ride.model.Ride;
+import com.saferide.backend.vehicle.model.Vehicle;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -9,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class RideResponse {
 
     private UUID id;
@@ -17,6 +18,7 @@ public class RideResponse {
     private String customerName;
     private UUID riderId;
     private String riderName;
+    private String riderPhoneNumber;
     private UUID vehicleId;
     private Ride.RideStatus status;
 
@@ -34,6 +36,14 @@ public class RideResponse {
     private Instant startedAt;
     private Instant completedAt;
     private Instant createdAt;
+    private BigDecimal fareAmount;
+    private BigDecimal distanceKm;
+
+    private String vehicleMake;
+    private String vehicleModel;
+    private String vehiclePlateNumber;
+    private String vehicleColor;
+    private String vehiclePhotoUrl;
 
     public static RideResponse from(Ride ride) {
         return RideResponse.builder()
@@ -44,6 +54,7 @@ public class RideResponse {
                 .riderName(ride.getRider() != null
                         ? ride.getRider().getFirstName() + " " + ride.getRider().getLastName()
                         : null)
+                .riderPhoneNumber(ride.getRider() != null ? ride.getRider().getPhoneNumber() : null)
                 .vehicleId(ride.getVehicleId())
                 .status(ride.getStatus())
                 .pickupLatitude(ride.getPickupLatitude())
@@ -57,6 +68,28 @@ public class RideResponse {
                 .startedAt(ride.getStartedAt())
                 .completedAt(ride.getCompletedAt())
                 .createdAt(ride.getCreatedAt())
+                .fareAmount(ride.getFareAmount())
+                .distanceKm(ride.getDistanceKm())
+                .build();
+    }
+
+    /**
+     * Used only where vehicle details are actually displayed (Trip Details).
+     * Ride.vehicleId is a plain UUID with no FK (Week 6 deliberate deferral),
+     * so enrichment is opt-in per call site rather than looked up on every
+     * lifecycle event and WebSocket broadcast.
+     */
+    public static RideResponse from(Ride ride, Vehicle vehicle) {
+        RideResponse response = from(ride);
+        if (vehicle == null) {
+            return response;
+        }
+        return response.toBuilder()
+                .vehicleMake(vehicle.getMake())
+                .vehicleModel(vehicle.getModel())
+                .vehiclePlateNumber(vehicle.getPlateNumber())
+                .vehicleColor(vehicle.getColor())
+                .vehiclePhotoUrl(vehicle.getPhotoUrl())
                 .build();
     }
 }

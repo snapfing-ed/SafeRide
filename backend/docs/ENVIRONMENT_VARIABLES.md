@@ -75,3 +75,9 @@ not yet required as of Day 4.
 - **`.env.example` must never contain real credentials** — it's a
   tracked template file, not a gitignored secrets file. (This document
   itself was written after finding real credentials committed there.)
+
+## External APIs
+
+| Variable | Required | Default | Notes |
+|---|---|---|---|
+| `PLACES_API_KEY` | yes (staging/prod) | dev-only fallback in `application.yml` | Google Places API (New) key, IP-restricted (not app-restricted) since this backend calls Google server-side. Never shipped to the mobile client — see `PlacesService` for why. |

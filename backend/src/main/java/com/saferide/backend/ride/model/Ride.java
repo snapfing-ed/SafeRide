@@ -66,6 +66,10 @@ public class Ride extends BaseEntity {
 
     @Column(name = "completed_at")
     private Instant completedAt;
+    @Column(name = "fare_amount", precision = 8, scale = 2)
+    private BigDecimal fareAmount;
+    @Column(name = "distance_km", precision = 6, scale = 2)
+    private BigDecimal distanceKm;
 
     public enum RideStatus {
         REQUESTED,

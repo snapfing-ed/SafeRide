@@ -1,6 +1,8 @@
 package com.saferide.backend.ride.service;
 
+import com.saferide.backend.location.util.DistanceCalculator;
 import com.saferide.backend.notification.service.NotificationService;
+import com.saferide.backend.pricing.service.FareCalculationService;
 import com.saferide.backend.ride.dto.CancelRideRequest;
 import com.saferide.backend.ride.dto.CreateRideRequest;
 import com.saferide.backend.ride.dto.NewRideRequestEvent;
@@ -13,6 +15,8 @@ import com.saferide.backend.rider.repository.RiderProfileRepository;
 import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.service.UserService;
+import com.saferide.backend.vehicle.model.Vehicle;
+import com.saferide.backend.vehicle.repository.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +26,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +41,8 @@ public class RideService {
     private final UserService userService;
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final FareCalculationService fareCalculationService;
+    private final VehicleRepository vehicleRepository;
 
     @Value("${saferide.ride.search-radius-km:5.0}")
     private double searchRadiusKm;
@@ -71,7 +78,11 @@ public class RideService {
         ride = rideRepository.save(ride);
         log.info("Ride {} requested by customer {}", ride.getId(), customerId);
 
-        notifyNearbyRiders(ride);
+        if (request.getRiderId() != null) {
+            notifyTargetedRider(ride, request.getRiderId());
+        } else {
+            notifyNearbyRiders(ride);
+        }
 
         return RideResponse.from(ride);
     }
@@ -100,6 +111,27 @@ public class RideService {
                     "/topic/riders/" + profile.getUser().getId() + "/requests", event);
         }
         log.info("Notified {} nearby riders for ride {} (email + WebSocket)", nearby.size(), ride.getId());
+    }
+
+    private void notifyTargetedRider(Ride ride, UUID riderId) {
+        RiderProfile profile = riderProfileRepository.findByUserId(riderId)
+                .orElseThrow(() -> new ResourceNotFoundException("RiderProfile", riderId.toString()));
+
+        if (!profile.isOnline() || profile.getVerificationStatus() != RiderProfile.VerificationStatus.APPROVED) {
+            throw new IllegalArgumentException("That rider is no longer available. Please choose another.");
+        }
+
+        NewRideRequestEvent event = NewRideRequestEvent.from(ride);
+
+        notificationService.sendEmail(
+                profile.getUser().getEmail(),
+                "SafeRide: New ride request",
+                "A customer has requested you directly for a ride. Open the app to view and accept it."
+        );
+        messagingTemplate.convertAndSend(
+                "/topic/riders/" + profile.getUser().getId() + "/requests", event);
+
+        log.info("Ride {} offered directly to rider {} (email + WebSocket)", ride.getId(), riderId);
     }
 
     // ─── Accept ─────────────────────────────────────────────────────────────
@@ -158,6 +190,28 @@ public class RideService {
         }
 
         Ride ride = findByIdOrThrow(rideId);
+
+        // Fare/distance computed once at completion, from straight-line
+        // pickup->dropoff (consistent with the app's existing Haversine
+        // approach elsewhere -- no route reconstruction). Only computed
+        // when dropoff coordinates exist; older/incomplete rides without
+        // a dropoff simply have no fare, rather than a fabricated K0.
+        if (ride.getDropoffLatitude() != null && ride.getDropoffLongitude() != null) {
+            double distance = DistanceCalculator.haversineKm(
+                    ride.getPickupLatitude().doubleValue(),
+                    ride.getPickupLongitude().doubleValue(),
+                    ride.getDropoffLatitude().doubleValue(),
+                    ride.getDropoffLongitude().doubleValue());
+            BigDecimal distanceKm = BigDecimal.valueOf(distance).setScale(2, java.math.RoundingMode.HALF_UP);
+            BigDecimal fare = fareCalculationService.calculateFare(distanceKm);
+
+            ride.setDistanceKm(distanceKm);
+            ride.setFareAmount(fare);
+            ride = rideRepository.save(ride);
+
+            log.info("Ride {} fare calculated: {}km -> K{}", rideId, distanceKm, fare);
+        }
+
         log.info("Ride {} completed by rider {}", rideId, riderId);
         broadcastStatus(ride);
         return RideResponse.from(ride);
@@ -206,7 +260,10 @@ public class RideService {
         if (!isCustomer && !isRider && !isAdmin) {
             throw new AccessDeniedException("You are not a participant in this ride.");
         }
-        return RideResponse.from(ride);
+        Vehicle vehicle = ride.getVehicleId() != null
+                ? vehicleRepository.findById(ride.getVehicleId()).orElse(null)
+                : null;
+        return RideResponse.from(ride, vehicle);
     }
 
     @Transactional(readOnly = true)
