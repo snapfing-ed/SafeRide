@@ -6,6 +6,8 @@ import com.saferide.backend.user.dto.UpdateUserRequest;
 import com.saferide.backend.user.dto.UserProfileResponse;
 import com.saferide.backend.user.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +57,23 @@ public class UserController {
         UUID userId = userService.findEntityByEmail(principal.getUsername()).getId();
         return ResponseEntity.ok(ApiResponse.success(
                 userService.updateProfile(userId, request), "Profile updated."));
+    }
+
+    /**
+     * POST /api/v1/users/profile/photo
+     * Accepts multipart/form-data with a "file" part. Works for any
+     * authenticated role (customer or rider) -- see UserService
+     * uploadProfilePhoto() javadoc.
+     */
+    @PostMapping(value = "/profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<UserProfileResponse>> uploadProfilePhoto(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestPart("file") MultipartFile file
+    ) {
+        UUID userId = userService.findEntityByEmail(principal.getUsername()).getId();
+        return ResponseEntity.ok(ApiResponse.success(
+                userService.uploadProfilePhoto(userId, file), "Profile photo updated."));
     }
 
     /**

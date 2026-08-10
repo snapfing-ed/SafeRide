@@ -18,6 +18,7 @@ public class UserProfileResponse {
     private boolean active;
     private boolean suspended;
     private long totalRides;
+    private String profilePhotoUrl;
 
     public static UserProfileResponse fromUser(User user) {
         return fromUser(user, 0L);
@@ -36,6 +37,7 @@ public class UserProfileResponse {
                 .active(user.isActive())
                 .suspended(user.isSuspended())
                 .totalRides(totalRides)
+                .profilePhotoUrl(user.getProfilePhotoUrl())
                 .build();
     }
 }
