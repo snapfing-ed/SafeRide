@@ -2,11 +2,14 @@ package com.saferide.backend.document.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -85,6 +88,27 @@ public class FileStorageService {
             log.info("Deleted file: {}", relativePath);
         } catch (IOException e) {
             log.warn("Could not delete file {}: {}", relativePath, e.getMessage());
+        }
+    }
+
+    /**
+     * Load a previously stored file for serving over HTTP. Same
+     * path-traversal guard as delete() - callers pass the relative path
+     * stored on the entity (e.g. "vehicles/abc123.jpg"), never a raw
+     * user-supplied path.
+     */
+    public Resource loadAsResource(String relativePath) {
+        try {
+            Path target = this.uploadRoot.resolve(relativePath).normalize();
+            if (!target.startsWith(this.uploadRoot)) {
+                throw new IllegalArgumentException("Invalid file path.");
+            }
+            if (!Files.exists(target)) {
+                throw new com.saferide.backend.shared.exception.ResourceNotFoundException("File", relativePath);
+            }
+            return new UrlResource(target.toUri());
+        } catch (MalformedURLException e) {
+            throw new IllegalArgumentException("Invalid file path.");
         }
     }
 

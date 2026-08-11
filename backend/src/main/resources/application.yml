@@ -89,6 +89,8 @@ saferide:
 
   mobile:
     api-key: ${SAFERIDE_MOBILE_API_KEY:dev-mobile-api-key-change-in-production}
+  places:
+    api-key: ${PLACES_API_KEY:dev-places-api-key-change-in-production}
 
 
 # Shared secret identifying the mobile app itself (not the user) — required

@@ -4,6 +4,9 @@ import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.dto.ChangePasswordRequest;
 import com.saferide.backend.user.dto.UpdateUserRequest;
 import com.saferide.backend.user.dto.UserProfileResponse;
+import com.saferide.backend.document.service.FileStorageService;
+import com.saferide.backend.ride.model.Ride;
+import com.saferide.backend.ride.repository.RideRepository;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -20,12 +24,15 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final RideRepository rideRepository;
+    private final FileStorageService fileStorageService;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         User user = findById(userId);
-        return UserProfileResponse.fromUser(user);
+        long totalRides = rideRepository.countByCustomerIdAndStatus(userId, Ride.RideStatus.COMPLETED);
+        return UserProfileResponse.fromUser(user, totalRides);
     }
 
     @Transactional
@@ -41,10 +48,35 @@ public class UserService {
         user.setLastName(request.getLastName());
         user.setEmail(request.getEmail().toLowerCase().trim());
         user.setPhoneNumber(request.getPhoneNumber());
+        user.setEmergencyContactName(request.getEmergencyContactName());
+        user.setEmergencyContactPhone(request.getEmergencyContactPhone());
 
         user = userRepository.save(user);
         log.info("User {} updated their profile.", user.getEmail());
-        return UserProfileResponse.fromUser(user);
+        long totalRides = rideRepository.countByCustomerIdAndStatus(userId, Ride.RideStatus.COMPLETED);
+        return UserProfileResponse.fromUser(user, totalRides);
+    }
+
+    /**
+     * Replaces (or sets for the first time) the user's profile photo.
+     * Works for any role -- the field lives on User, not on a
+     * role-specific profile, unlike the rider document-upload flow.
+     */
+    @Transactional
+    public UserProfileResponse uploadProfilePhoto(UUID userId, MultipartFile file) {
+        User user = findById(userId);
+
+        if (user.getProfilePhotoUrl() != null) {
+            fileStorageService.delete(user.getProfilePhotoUrl());
+        }
+
+        String storedPath = fileStorageService.store(file, "profile-photos");
+        user.setProfilePhotoUrl(storedPath);
+        user = userRepository.save(user);
+
+        log.info("User {} updated their profile photo.", user.getEmail());
+        long totalRides = rideRepository.countByCustomerIdAndStatus(userId, Ride.RideStatus.COMPLETED);
+        return UserProfileResponse.fromUser(user, totalRides);
     }
 
     @Transactional

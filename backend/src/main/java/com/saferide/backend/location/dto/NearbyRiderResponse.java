@@ -22,7 +22,7 @@ public class NearbyRiderResponse {
 
     public static NearbyRiderResponse from(RiderProfile profile, double distanceKm) {
         return NearbyRiderResponse.builder()
-                .riderId(profile.getId())
+                .riderId(profile.getUser().getId())
                 .fullName(profile.getUser().getFirstName() + " " + profile.getUser().getLastName())
                 .averageRating(profile.getAverageRating())
                 .latitude(profile.getLastKnownLatitude())

@@ -29,6 +29,15 @@ public class User extends BaseEntity {
     @Column(name = "phone_number", length = 13)
     private String phoneNumber;
 
+    @Column(name = "emergency_contact_name", length = 120)
+    private String emergencyContactName;
+
+    @Column(name = "emergency_contact_phone", length = 13)
+    private String emergencyContactPhone;
+
+    @Column(name = "profile_photo_url", length = 500)
+    private String profilePhotoUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;

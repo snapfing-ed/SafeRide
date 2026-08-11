@@ -5,6 +5,7 @@ import com.saferide.backend.rating.dto.RatingResponse;
 import com.saferide.backend.rating.service.RatingService;
 import com.saferide.backend.ride.dto.CancelRideRequest;
 import com.saferide.backend.ride.dto.CreateRideRequest;
+import com.saferide.backend.ride.dto.FareEstimateResponse;
 import com.saferide.backend.ride.dto.RideResponse;
 import com.saferide.backend.ride.service.RideService;
 import com.saferide.backend.shared.dto.ApiResponse;
@@ -22,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +37,25 @@ public class RideController {
     private final RideService rideService;
     private final RatingService ratingService;
     private final UserService userService;
+
+    /**
+     * GET /api/v1/rides/estimate-fare?pickupLatitude=&pickupLongitude=&dropoffLatitude=&dropoffLongitude=
+     * Called the moment a customer picks a dropoff, before selecting a
+     * rider or requesting the ride. Same uniform fare_tiers logic used
+     * at ride completion -- see RideService.estimateFare() javadoc.
+     */
+    @GetMapping("/estimate-fare")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<FareEstimateResponse>> estimateFare(
+            @RequestParam BigDecimal pickupLatitude,
+            @RequestParam BigDecimal pickupLongitude,
+            @RequestParam BigDecimal dropoffLatitude,
+            @RequestParam BigDecimal dropoffLongitude
+    ) {
+        FareEstimateResponse response = rideService.estimateFare(
+                pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude);
+        return ResponseEntity.ok(ApiResponse.success(response, "Fare estimated."));
+    }
 
     @PostMapping("/request")
     @PreAuthorize("hasRole('CUSTOMER')")

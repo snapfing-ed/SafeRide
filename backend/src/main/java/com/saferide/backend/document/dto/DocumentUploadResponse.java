@@ -14,6 +14,7 @@ public class DocumentUploadResponse {
     private UUID documentId;
     private String documentType;
     private String originalFileName;
+    private String filePath;
     private String status;
     private Instant uploadedAt;
 
@@ -22,6 +23,7 @@ public class DocumentUploadResponse {
                 .documentId(doc.getId())
                 .documentType(doc.getDocumentType().name())
                 .originalFileName(doc.getOriginalFileName())
+                .filePath(doc.getFilePath())
                 .status(doc.getStatus().name())
                 .uploadedAt(doc.getUploadedAt())
                 .build();
