@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/routing/role_router.dart';
 import '../../data/services/auth_service.dart';
 import 'auth/login_screen.dart';
-import 'home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -43,6 +43,19 @@ class _SplashScreenState extends State<SplashScreen>
       isValid = false;
     }
 
+    // Role-aware routing needs the cached user (saved at login/register
+    // time) — a valid session alone doesn't tell us RIDER vs CUSTOMER.
+    // If somehow no cached user exists despite a valid session (e.g. an
+    // old install from before this cache existed), fall back to Login
+    // rather than guessing a role.
+    Widget destination = const LoginScreen();
+    if (isValid) {
+      final cachedUser = await _authService.getCachedUserInfo();
+      if (cachedUser != null) {
+        destination = RoleRouter.homeFor(cachedUser);
+      }
+    }
+
     final elapsed = stopwatch.elapsed;
     const minimumDisplayTime = Duration(milliseconds: 2000);
     if (elapsed < minimumDisplayTime) {
@@ -51,9 +64,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => isValid ? const HomeScreen() : const LoginScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => destination),
     );
   }
 
@@ -95,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen>
                             height: 160,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withOpacity(0.10)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                             ),
                           ),
                           Container(
@@ -103,7 +114,7 @@ class _SplashScreenState extends State<SplashScreen>
                             height: 128,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withOpacity(0.20)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                             ),
                           ),
                           const Icon(Icons.motorcycle, size: 100, color: Colors.white),
@@ -144,7 +155,7 @@ class _SplashScreenState extends State<SplashScreen>
                 children: [
                   Text(
                     'Your Safety, Our Priority',
-                    style: TextStyle(color: Colors.white.withOpacity(0.70), fontSize: 16, letterSpacing: 0.5),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 16, letterSpacing: 0.5),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -153,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
                       child: LinearProgressIndicator(
-                        backgroundColor: Colors.white.withOpacity(0.20),
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
                         valueColor: const AlwaysStoppedAnimation(Colors.white),
                       ),
                     ),
@@ -162,12 +173,12 @@ class _SplashScreenState extends State<SplashScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.location_on, size: 18, color: Colors.white.withOpacity(0.60)),
+                      Icon(Icons.location_on, size: 18, color: Colors.white.withValues(alpha: 0.6)),
                       const SizedBox(width: 4),
                       Text(
                         'Africa',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.60),
+                          color: Colors.white.withValues(alpha: 0.6),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           letterSpacing: 1.5,

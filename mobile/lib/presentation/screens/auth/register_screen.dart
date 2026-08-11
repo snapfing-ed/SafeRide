@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/auth_service.dart';
-import '../home/home_screen.dart';
+import '../../../core/routing/role_router.dart';
 import '../../widgets/safe_ride_button.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -79,7 +79,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _authService.register(
+      final authResponse = await _authService.register(
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         email: _emailController.text.trim(),
@@ -89,7 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => RoleRouter.homeFor(authResponse.user)),
       );
     } on AuthException catch (e) {
       if (!mounted) return;

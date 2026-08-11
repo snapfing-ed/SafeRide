@@ -35,6 +35,7 @@ class AuthService {
         refreshToken: authResponse.refreshToken,
         accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
       );
+      await _tokenStorage.saveUserInfo(data['user'] as Map<String, dynamic>);
       return authResponse;
     } on DioException catch (e) {
       throw AuthException(_extractErrorMessage(e));
@@ -70,6 +71,7 @@ class AuthService {
         refreshToken: authResponse.refreshToken,
         accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
       );
+      await _tokenStorage.saveUserInfo(data['user'] as Map<String, dynamic>);
       return authResponse;
     } on DioException catch (e) {
       throw AuthException(_extractErrorMessage(e));
@@ -91,6 +93,16 @@ class AuthService {
     return await _tryRefresh();
   }
 
+  /// Reads the locally cached user (id, role, email, etc.) saved at
+  /// login/register time. Returns null if nothing's cached yet — callers
+  /// (e.g. splash screen) should treat that as "can't route by role,
+  /// fall back to login" rather than guessing.
+  Future<UserInfo?> getCachedUserInfo() async {
+    final json = await _tokenStorage.getUserInfo();
+    if (json == null) return null;
+    return UserInfo.fromJson(json);
+  }
+
   Future<bool> _tryRefresh() async {
     final refreshToken = await _tokenStorage.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) return false;
@@ -107,6 +119,7 @@ class AuthService {
         refreshToken: authResponse.refreshToken,
         accessTokenExpiresInSeconds: authResponse.accessTokenExpiresIn,
       );
+      await _tokenStorage.saveUserInfo(data['user'] as Map<String, dynamic>);
       return true;
     } on DioException {
       await _tokenStorage.clear();
@@ -123,7 +136,7 @@ class AuthService {
     debugPrint('--- Error Response ---');
     debugPrint('Status Code: ${e.response?.statusCode}');
     debugPrint('Data: $responseData');
-    
+
     if (responseData is Map) {
       final error = responseData['error'];
       final message = responseData['message'];

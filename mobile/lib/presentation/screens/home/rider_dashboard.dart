@@ -6,6 +6,8 @@ import '../../../data/services/ride_request_center.dart';
 import '../../../data/models/ride.dart';
 import '../../../data/services/ride_service.dart';
 import '../../../data/services/stomp_service.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../widgets/ride_request_popup.dart';
 import '../rider/active_ride_screen.dart';
 import '../../../core/permissions/location_permission_helper.dart';
@@ -50,9 +52,13 @@ class _RiderDashboardState extends State<RiderDashboard>
   final _riderService = RiderService();
   bool _togglingOnline = false;
   final _rideService = RideService();
-  String? _requestTopic;
+  StompSubscription? _requestSub;
 
   late final AnimationController _pulseController;
+  
+  GoogleMapController? _mapController;
+  StreamSubscription<Position>? _positionStream;
+  LatLng? _currentPosition;
 
   @override
   void initState() {
@@ -63,12 +69,16 @@ class _RiderDashboardState extends State<RiderDashboard>
     )..repeat(reverse: true);
     _connectStomp();
     RideRequestCenter.instance.incoming.addListener(_handleIncomingRequest);
+    if (widget.profile.online) _startPositionUpdates();
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
     RideRequestCenter.instance.incoming.removeListener(_handleIncomingRequest);
+    _requestSub?.cancel();
+    _positionStream?.cancel();
+    _mapController?.dispose();
     super.dispose();
   }
   Future<void> _toggleOnline(bool goOnline) async {
@@ -97,8 +107,10 @@ class _RiderDashboardState extends State<RiderDashboard>
 
       if (goOnline) {
         await BackgroundLocationService.start();
+        _startPositionUpdates();
       } else {
         await BackgroundLocationService.stop();
+        _stopPositionUpdates();
       }
     } on RiderServiceException catch (e) {
       if (!mounted) return;
@@ -123,13 +135,36 @@ class _RiderDashboardState extends State<RiderDashboard>
     }
   }
 
+  void _startPositionUpdates() {
+    _positionStream?.cancel();
+    _positionStream = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 10,
+      ),
+    ).listen((position) {
+      if (!mounted) return;
+      final newPos = LatLng(position.latitude, position.longitude);
+      setState(() => _currentPosition = newPos);
+      _mapController?.animateCamera(CameraUpdate.newLatLng(newPos));
+    });
+  }
+
+  void _stopPositionUpdates() {
+    _positionStream?.cancel();
+    _positionStream = null;
+    setState(() => _currentPosition = null);
+  }
+
   Future<void> _connectStomp() async {
     try {
       await StompService.instance.connect();
-      _requestTopic = '/topic/riders/${widget.profile.userId}/requests';
-      StompService.instance.subscribe(_requestTopic!, (payload) {
-        RideRequestCenter.instance.addRequest(RideRequestEvent.fromJson(payload));
-      });
+      _requestSub = StompService.instance.subscribe(
+        '/topic/riders/${widget.profile.userId}/requests',
+        (payload) {
+          RideRequestCenter.instance.addRequest(RideRequestEvent.fromJson(payload));
+        },
+      );
     } catch (_) {
       // Non-fatal — dashboard still works without live requests;
       // rider just won't get push notifications for new rides.
@@ -279,10 +314,10 @@ class _RiderDashboardState extends State<RiderDashboard>
       decoration: BoxDecoration(
         color: _DashboardColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DashboardColors.outlineVariant.withOpacity(0.3)),
+        border: Border.all(color: _DashboardColors.outlineVariant.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: _DashboardColors.primary.withOpacity(0.06),
+            color: _DashboardColors.primary.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -296,7 +331,7 @@ class _RiderDashboardState extends State<RiderDashboard>
             child: Icon(
               Icons.motorcycle,
               size: 96,
-              color: _DashboardColors.primary.withOpacity(0.05),
+              color: _DashboardColors.primary.withValues(alpha: 0.05),
             ),
           ),
           Column(
@@ -335,7 +370,7 @@ class _RiderDashboardState extends State<RiderDashboard>
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: _DashboardColors.primary.withOpacity(0.5),
+                      color: _DashboardColors.primary.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -435,7 +470,7 @@ class _RiderDashboardState extends State<RiderDashboard>
                 boxShadow: isOnline
                     ? [
                   BoxShadow(
-                    color: _DashboardColors.primary.withOpacity(0.35),
+                    color: _DashboardColors.primary.withValues(alpha: 0.35),
                     blurRadius: 20,
                     spreadRadius: 1,
                   ),
@@ -518,45 +553,75 @@ class _RiderDashboardState extends State<RiderDashboard>
     );
   }
 
-  // ─── Map placeholder ─────────────────────────────────────────────────
+  // ─── Map Section ───────────────────────────────────────────────────
 
   Widget _buildMapPlaceholder() {
-    // Live map + location tracking lands in Day 3-4/5 (WebSocket + location
-    // service). Placeholder is deliberately non-map — a fake static map
-    // would imply tracking is already live, which it isn't.
+    if (!widget.profile.online || _currentPosition == null) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _DashboardColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _DashboardColors.outlineVariant.withValues(alpha: 0.3)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: _DashboardColors.primaryContainer.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.map_outlined, color: _DashboardColors.primary, size: 28),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                !widget.profile.online ? 'Go online to see your location' : 'Fetching your location...',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _DashboardColors.onSurface),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                !widget.profile.online
+                    ? 'The map is only active while you are available for rides.'
+                    : 'Ensuring GPS accuracy for ride matching.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: _DashboardColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
+      height: 260,
       width: double.infinity,
       decoration: BoxDecoration(
         color: _DashboardColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DashboardColors.outlineVariant.withOpacity(0.3)),
+        border: Border.all(color: _DashboardColors.outlineVariant.withValues(alpha: 0.3)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: _DashboardColors.primaryContainer.withOpacity(0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.map_outlined, color: _DashboardColors.primary, size: 28),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Live map coming soon',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _DashboardColors.onSurface),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Real-time location and nearby demand land in the next build.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: _DashboardColors.onSurfaceVariant),
-            ),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: GoogleMap(
+        initialCameraPosition: CameraPosition(
+          target: _currentPosition!,
+          zoom: 15,
         ),
+        onMapCreated: (controller) => _mapController = controller,
+        myLocationEnabled: true,
+        myLocationButtonEnabled: false,
+        zoomControlsEnabled: false,
+        markers: {
+          Marker(
+            markerId: const MarkerId('current_rider'),
+            position: _currentPosition!,
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+            infoWindow: const InfoWindow(title: 'You'),
+          ),
+        },
       ),
     );
   }
@@ -582,10 +647,10 @@ class _BentoTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: _DashboardColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DashboardColors.outlineVariant.withOpacity(0.3)),
+        border: Border.all(color: _DashboardColors.outlineVariant.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: _DashboardColors.primary.withOpacity(0.06),
+            color: _DashboardColors.primary.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),

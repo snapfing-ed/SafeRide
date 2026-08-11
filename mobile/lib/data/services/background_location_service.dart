@@ -11,6 +11,9 @@ import '../../core/network/api_client.dart';
 /// minimized or the screen turning off). Matches the backend's
 /// LocationUpdateRequest shape and its MIN_UPDATE_INTERVAL_SECONDS=3 rate
 /// limit — 5s stays safely above that floor.
+
+
+@pragma('vm:entry-point')
 class BackgroundLocationService {
   static const _notificationChannelId = 'saferide_location_channel';
   static const _notificationId = 888;
@@ -57,7 +60,7 @@ class BackgroundLocationService {
 
   @pragma('vm:entry-point')
   static void _onStart(ServiceInstance service) async {
-    DartPluginRegistrant.ensureInitialized();
+    // DartPluginRegistrant.ensureInitialized(); -- removed, see GH issue #428 (main-isolate-only conflict)
 
     String? currentRideId;
 

@@ -2,10 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/routing/role_router.dart';
 import '../../widgets/safe_ride_button.dart';
 
 import '../../../data/services/auth_service.dart';
-import '../home/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -46,13 +46,13 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _authService.login(
+      final authResponse = await _authService.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => RoleRouter.homeFor(authResponse.user)),
       );
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -202,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
                               Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const RegisterScreen(),)
+                                  MaterialPageRoute(builder: (_) => const RegisterScreen(),)
                               );
                             },
                         ),

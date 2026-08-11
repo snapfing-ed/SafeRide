@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {
@@ -9,6 +10,7 @@ class TokenStorage {
   static const _accessTokenKey = 'saferide_access_token';
   static const _refreshTokenKey = 'saferide_refresh_token';
   static const _accessExpiresAtKey = 'saferide_access_expires_at';
+  static const _userInfoKey = 'saferide_user_info';
 
   Future<void> saveToken({
     required String accessToken,
@@ -39,9 +41,26 @@ class TokenStorage {
     return token != null && token.isNotEmpty;
   }
 
+  /// Caches the raw user JSON (id, email, fullName, role, active, suspended)
+  /// alongside the tokens. This is what lets the splash screen route by
+  /// role on a cold start / session restore, without a network round-trip —
+  /// role itself never changes between sessions for a given account, only
+  /// verification status does, and that's handled inside the rider home
+  /// screen, not at the routing layer.
+  Future<void> saveUserInfo(Map<String, dynamic> userInfoJson) async {
+    await _storage.write(key: _userInfoKey, value: jsonEncode(userInfoJson));
+  }
+
+  Future<Map<String, dynamic>?> getUserInfo() async {
+    final raw = await _storage.read(key: _userInfoKey);
+    if (raw == null) return null;
+    return jsonDecode(raw) as Map<String, dynamic>;
+  }
+
   Future<void> clear() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
     await _storage.delete(key: _accessExpiresAtKey);
+    await _storage.delete(key: _userInfoKey);
   }
 }
