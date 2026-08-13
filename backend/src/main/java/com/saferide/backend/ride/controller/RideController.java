@@ -7,6 +7,7 @@ import com.saferide.backend.ride.dto.CancelRideRequest;
 import com.saferide.backend.ride.dto.CreateRideRequest;
 import com.saferide.backend.ride.dto.FareEstimateResponse;
 import com.saferide.backend.ride.dto.RideResponse;
+import com.saferide.backend.ride.dto.RiderDashboardStatsResponse;
 import com.saferide.backend.ride.service.RideService;
 import com.saferide.backend.shared.dto.ApiResponse;
 import com.saferide.backend.user.service.UserService;
@@ -38,12 +39,6 @@ public class RideController {
     private final RatingService ratingService;
     private final UserService userService;
 
-    /**
-     * GET /api/v1/rides/estimate-fare?pickupLatitude=&pickupLongitude=&dropoffLatitude=&dropoffLongitude=
-     * Called the moment a customer picks a dropoff, before selecting a
-     * rider or requesting the ride. Same uniform fare_tiers logic used
-     * at ride completion -- see RideService.estimateFare() javadoc.
-     */
     @GetMapping("/estimate-fare")
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ApiResponse<FareEstimateResponse>> estimateFare(
@@ -129,6 +124,21 @@ public class RideController {
                 .body(ApiResponse.success(response, "Rating submitted."));
     }
 
+    /**
+     * GET /api/v1/rides/dashboard-stats -- rider-only, backs the "Today's
+     * Earnings" and "Total Rides" tiles on RiderDashboard. Both figures are
+     * computed live per request; see RideService.getRiderDashboardStats().
+     */
+    @GetMapping("/dashboard-stats")
+    @PreAuthorize("hasRole('RIDER')")
+    public ResponseEntity<ApiResponse<RiderDashboardStatsResponse>> getDashboardStats(
+            @AuthenticationPrincipal UserDetails principal
+    ) {
+        UUID riderId = resolveUserId(principal);
+        RiderDashboardStatsResponse response = rideService.getRiderDashboardStats(riderId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Dashboard stats retrieved."));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<RideResponse>> getRide(
@@ -150,11 +160,6 @@ public class RideController {
                 rideService.getActiveRides(userId), "Active rides retrieved."));
     }
 
-    /**
-     * GET /api/v1/rides/history?page=0&size=20&from=2026-01-01T00:00:00Z&to=2026-12-31T23:59:59Z
-     * from/to are both optional. Pagination params (page, size, sort) are
-     * bound automatically from Pageable.
-     */
     @GetMapping("/history")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Page<RideResponse>>> getHistory(

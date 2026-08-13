@@ -8,6 +8,7 @@ import com.saferide.backend.ride.dto.CreateRideRequest;
 import com.saferide.backend.ride.dto.FareEstimateResponse;
 import com.saferide.backend.ride.dto.NewRideRequestEvent;
 import com.saferide.backend.ride.dto.RideResponse;
+import com.saferide.backend.ride.dto.RiderDashboardStatsResponse;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import com.saferide.backend.ride.model.Ride;
 import com.saferide.backend.ride.repository.RideRepository;
@@ -23,12 +24,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,8 +49,13 @@ public class RideService {
     private final FareCalculationService fareCalculationService;
     private final VehicleRepository vehicleRepository;
 
+    private static final ZoneId RIDER_TIMEZONE = ZoneId.of("Africa/Lusaka");
+
     @Value("${saferide.ride.search-radius-km:5.0}")
     private double searchRadiusKm;
+
+    @Value("${saferide.ride.request-timeout-seconds:45}")
+    private long requestTimeoutSeconds;
 
     private static final List<Ride.RideStatus> ACTIVE_STATUSES = List.of(
             Ride.RideStatus.REQUESTED,
@@ -192,11 +201,6 @@ public class RideService {
 
         Ride ride = findByIdOrThrow(rideId);
 
-        // Fare/distance computed once at completion, from straight-line
-        // pickup->dropoff (consistent with the app's existing Haversine
-        // approach elsewhere -- no route reconstruction). Only computed
-        // when dropoff coordinates exist; older/incomplete rides without
-        // a dropoff simply have no fare, rather than a fabricated K0.
         if (ride.getDropoffLatitude() != null && ride.getDropoffLongitude() != null) {
             double distance = DistanceCalculator.haversineKm(
                     ride.getPickupLatitude().doubleValue(),
@@ -251,13 +255,6 @@ public class RideService {
 
     // ─── Fare Estimate ─────────────────────────────────────────────────────
 
-    /**
-     * Straight-line (Haversine) pickup->dropoff estimate using the same
-     * uniform platform fare_tiers table used at ride completion (see
-     * completeRide()). Not persisted, no ride created -- pure calculation,
-     * called before the customer picks a rider. Fare is NOT rider-specific;
-     * every rider on the platform bills against the same tiers.
-     */
     @Transactional(readOnly = true)
     public FareEstimateResponse estimateFare(BigDecimal pickupLat, BigDecimal pickupLng,
                                               BigDecimal dropoffLat, BigDecimal dropoffLng) {
@@ -271,6 +268,47 @@ public class RideService {
                 .distanceKm(distanceKm)
                 .estimatedFare(fare)
                 .build();
+    }
+
+    // ─── Rider Dashboard Stats ──────────────────────────────────────────────
+
+    /**
+     * Both figures are recomputed live from `rides` on every call -- no
+     * stored counters to drift out of sync (same principle as RatingService's
+     * plain-mean recompute). "Today" is anchored to Africa/Lusaka, not UTC,
+     * since a UTC day boundary would flip mid-afternoon for a rider in Zambia.
+     */
+    @Transactional(readOnly = true)
+    public RiderDashboardStatsResponse getRiderDashboardStats(UUID riderId) {
+        long totalRides = rideRepository.countByRiderIdAndStatus(riderId, Ride.RideStatus.COMPLETED);
+
+        Instant startOfDay = LocalDate.now(RIDER_TIMEZONE)
+                .atStartOfDay(RIDER_TIMEZONE)
+                .toInstant();
+        BigDecimal todayEarnings = rideRepository.sumTodayEarnings(riderId, startOfDay);
+
+        return RiderDashboardStatsResponse.builder()
+                .totalRides(totalRides)
+                .todayEarnings(todayEarnings)
+                .build();
+    }
+
+    // ─── Expiry Sweep ───────────────────────────────────────────────────────
+
+    @Scheduled(fixedDelayString = "${saferide.ride.expiry-sweep-interval-ms:10000}")
+    @Transactional
+    public void expireStaleRequests() {
+        Instant cutoff = Instant.now().minusSeconds(requestTimeoutSeconds);
+        List<UUID> staleIds = rideRepository.findStaleRequestedRideIds(cutoff);
+
+        for (UUID rideId : staleIds) {
+            int updated = rideRepository.expireRideIfRequested(rideId);
+            if (updated == 1) {
+                Ride ride = findByIdOrThrow(rideId);
+                log.info("Ride {} expired after {}s with no rider response", rideId, requestTimeoutSeconds);
+                broadcastStatus(ride);
+            }
+        }
     }
 
     // ─── Reads ──────────────────────────────────────────────────────────────
@@ -309,12 +347,6 @@ public class RideService {
 
     // ─── Helpers ────────────────────────────────────────────────────────────
 
-    /**
-     * Broadcasts the ride's current state to /topic/rides/{rideId}/status.
-     * Both the customer and rider apps subscribe to this topic once a ride
-     * exists, so accept/start/complete/cancel all show up live without
-     * either side polling GET /rides/{id}.
-     */
     private void broadcastStatus(Ride ride) {
         messagingTemplate.convertAndSend(
                 "/topic/rides/" + ride.getId() + "/status", RideResponse.from(ride));
