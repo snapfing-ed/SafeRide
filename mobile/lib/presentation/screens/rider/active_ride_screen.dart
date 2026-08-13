@@ -1,8 +1,14 @@
-import 'package:flutter/material.dart';
-import '../../../data/models/ride.dart';
-import '../../../data/services/ride_service.dart';
-import '../../../data/services/stomp_service.dart';
-import '../../../data/services/background_location_service.dart';
+import "dart:async";
+import "package:flutter/material.dart";
+import "package:google_maps_flutter/google_maps_flutter.dart";
+import "package:geolocator/geolocator.dart";
+import "../../../data/models/ride.dart";
+import "../../../data/models/eta_result.dart";
+import "../../../data/services/ride_service.dart";
+import "../../../data/services/stomp_service.dart";
+import "../../../data/services/background_location_service.dart";
+import "../../../data/services/places_service.dart";
+import "../../widgets/map_controls.dart";
 
 class _RideColors {
   static const primary = Color(0xFF006139);
@@ -19,8 +25,9 @@ class _RideColors {
 
 class ActiveRideScreen extends StatefulWidget {
   final Ride initialRide;
+  final PlacesService? placesService;
 
-  const ActiveRideScreen({super.key, required this.initialRide});
+  const ActiveRideScreen({super.key, required this.initialRide, this.placesService});
 
   @override
   State<ActiveRideScreen> createState() => _ActiveRideScreenState();
@@ -28,26 +35,96 @@ class ActiveRideScreen extends StatefulWidget {
 
 class _ActiveRideScreenState extends State<ActiveRideScreen> {
   final _rideService = RideService();
+  late final PlacesService _placesService;
   late Ride _ride;
   bool _busy = false;
   StompSubscription? _statusSub;
 
+  GoogleMapController? _mapController;
+  StreamSubscription<Position>? _positionSub;
+  LatLng? _riderPosition;
+  EtaResult? _eta;
+
+  static const _pickupPin = BitmapDescriptor.hueGreen;
+  static const _dropoffPin = BitmapDescriptor.hueOrange;
+
   @override
   void initState() {
     super.initState();
+    _placesService = widget.placesService ?? PlacesService();
     _ride = widget.initialRide;
     _statusSub = StompService.instance.subscribe(
       '/topic/rides/${_ride.id}/status',
       _onStatusUpdate,
     );
     BackgroundLocationService.start(activeRideId: _ride.id);
+    _startTrackingIfPermitted();
   }
 
   @override
   void dispose() {
     _statusSub?.cancel();
+    _positionSub?.cancel();
+    _mapController?.dispose();
     BackgroundLocationService.start(activeRideId: null);
     super.dispose();
+  }
+
+  /// Local GPS stream purely for THIS screen's map/polyline -- separate
+  /// from BackgroundLocationService, which only posts positions to the
+  /// backend and doesn't expose them back to the UI. Reuses whatever
+  /// permission the background service already obtained; if somehow
+  /// denied, the map still renders with pickup/dropoff pins, just no
+  /// live rider marker or polyline (honesty rule -- no fabricated position).
+  Future<void> _startTrackingIfPermitted() async {
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return;
+    }
+
+    _positionSub = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 10,
+      ),
+    ).listen(_onPositionUpdate);
+  }
+
+  void _onPositionUpdate(Position position) {
+    if (!mounted) return;
+    final latLng = LatLng(position.latitude, position.longitude);
+    setState(() => _riderPosition = latLng);
+    _refreshEta(latLng);
+  }
+
+  /// Mirrors CustomerTrackingScreen's target-switching logic, but from the
+  /// rider's perspective: before starting the trip, the rider is heading
+  /// to the pickup point; once IN_PROGRESS, they're heading to dropoff.
+  double get _targetLat => _ride.status == RideStatus.IN_PROGRESS && _ride.dropoffLatitude != null
+      ? _ride.dropoffLatitude!
+      : _ride.pickupLatitude;
+
+  double get _targetLng => _ride.status == RideStatus.IN_PROGRESS && _ride.dropoffLongitude != null
+      ? _ride.dropoffLongitude!
+      : _ride.pickupLongitude;
+
+  Future<void> _refreshEta(LatLng riderPosition) async {
+    try {
+      final result = await _placesService.eta(
+        originLat: riderPosition.latitude,
+        originLng: riderPosition.longitude,
+        destLat: _targetLat,
+        destLng: _targetLng,
+      );
+      if (!mounted) return;
+      setState(() => _eta = result);
+    } on PlacesServiceException catch (_) {
+      // ETA is supplementary -- don't interrupt the ride flow over it.
+    }
   }
 
   void _onStatusUpdate(Map<String, dynamic> payload) {
@@ -150,8 +227,42 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     RideStatus.IN_PROGRESS => ('Trip in progress', 'Heading to the dropoff location'),
     RideStatus.COMPLETED => ('Ride completed', 'This trip has ended'),
     RideStatus.CANCELLED => ('Ride cancelled', ''),
+    RideStatus.EXPIRED => ('Ride expired', ''),
     RideStatus.REQUESTED => ('Waiting for pickup', ''),
   };
+
+  Set<Marker> _buildMarkers() {
+    final markers = <Marker>{
+      Marker(
+        markerId: const MarkerId('pickup'),
+        position: LatLng(_ride.pickupLatitude, _ride.pickupLongitude),
+        icon: BitmapDescriptor.defaultMarkerWithHue(_pickupPin),
+        infoWindow: const InfoWindow(title: 'Pickup'),
+      ),
+    };
+    if (_ride.dropoffLatitude != null && _ride.dropoffLongitude != null) {
+      markers.add(Marker(
+        markerId: const MarkerId('dropoff'),
+        position: LatLng(_ride.dropoffLatitude!, _ride.dropoffLongitude!),
+        icon: BitmapDescriptor.defaultMarkerWithHue(_dropoffPin),
+        infoWindow: const InfoWindow(title: 'Dropoff'),
+      ));
+    }
+    return markers;
+  }
+
+  Set<Polyline> _buildPolylines() {
+    if (_riderPosition == null) return {};
+    return {
+      Polyline(
+        polylineId: const PolylineId('rider_to_target'),
+        points: [_riderPosition!, LatLng(_targetLat, _targetLng)],
+        color: _RideColors.primary,
+        width: 4,
+        patterns: [PatternItem.dash(12), PatternItem.gap(8)],
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +272,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
       backgroundColor: _RideColors.surface,
       body: Stack(
         children: [
-          // Map placeholder fills the top — live GPS/route drawing lands
-          // in Day 5 once background location posting exists. A static
-          // route line here would misrepresent tracking as live.
-          Positioned.fill(child: _buildMapPlaceholder()),
+          Positioned.fill(child: _buildMap()),
           SafeArea(
             child: Column(
               children: [
@@ -174,8 +282,35 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
               ],
             ),
           ),
+          Positioned(
+            right: 16,
+            bottom: 260,
+            child: MapControls(
+              controller: _mapController,
+              onLocatePressed: () {
+                if (_riderPosition != null) {
+                  _mapController?.animateCamera(CameraUpdate.newLatLng(_riderPosition!));
+                }
+              },
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMap() {
+    return GoogleMap(
+      initialCameraPosition: CameraPosition(
+        target: LatLng(_ride.pickupLatitude, _ride.pickupLongitude),
+        zoom: 14,
+      ),
+      markers: _buildMarkers(),
+      polylines: _buildPolylines(),
+      myLocationEnabled: true,
+      myLocationButtonEnabled: false,
+      zoomControlsEnabled: false,
+      onMapCreated: (controller) => _mapController = controller,
     );
   }
 
@@ -218,25 +353,6 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
     );
   }
 
-  Widget _buildMapPlaceholder() {
-    return Container(
-      color: _RideColors.surfaceContainer,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.map_outlined, size: 64, color: _RideColors.primary.withValues(alpha: 0.3)),
-            const SizedBox(height: 8),
-            Text(
-              'Live route tracking coming soon',
-              style: TextStyle(color: _RideColors.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildBottomSheet(String title, String subtitle) {
     return Container(
       width: double.infinity,
@@ -261,11 +377,31 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
               ),
             ),
           ),
-          Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _RideColors.onSurface)),
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(fontSize: 13, color: _RideColors.onSurfaceVariant)),
-          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _RideColors.onSurface)),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(subtitle, style: const TextStyle(fontSize: 13, color: _RideColors.onSurfaceVariant)),
+                    ],
+                  ],
+                ),
+              ),
+              if (_eta != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(_eta!.durationText, style: const TextStyle(fontWeight: FontWeight.bold, color: _RideColors.primary)),
+                    Text(_eta!.distanceText, style: const TextStyle(fontSize: 12, color: _RideColors.onSurfaceVariant)),
+                  ],
+                ),
+            ],
+          ),
           const SizedBox(height: 20),
           _buildRoutePoints(),
           const SizedBox(height: 24),
