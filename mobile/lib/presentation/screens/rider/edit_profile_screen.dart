@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/services/user_service.dart';
@@ -18,6 +18,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _lastNameController = TextEditingController(text: widget.user.lastName);
   late final _emailController = TextEditingController(text: widget.user.email);
   late final _phoneController = TextEditingController(text: widget.user.phoneNumber ?? '');
+  late final _emergencyNameController = TextEditingController(text: widget.user.emergencyContactName ?? '');
+  late final _emergencyPhoneController = TextEditingController(text: widget.user.emergencyContactPhone ?? '');
   final _userService = UserService();
   bool _isLoading = false;
 
@@ -27,6 +29,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _lastNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _emergencyNameController.dispose();
+    _emergencyPhoneController.dispose();
     super.dispose();
   }
 
@@ -46,6 +50,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         lastName: _lastNameController.text.trim(),
         email: _emailController.text.trim(),
         phoneNumber: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+        emergencyContactName: _emergencyNameController.text.trim().isEmpty
+            ? null
+            : _emergencyNameController.text.trim(),
+        emergencyContactPhone: _emergencyPhoneController.text.trim().isEmpty
+            ? null
+            : _emergencyPhoneController.text.trim(),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -101,6 +111,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'Phone Number (optional)'),
+              ),
+              const SizedBox(height: 24),
+              const Divider(),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.emergency_outlined, size: 20, color: Colors.orange),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Emergency Contact',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emergencyNameController,
+                decoration: const InputDecoration(labelText: 'Contact Name (optional)'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emergencyPhoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Contact Phone (optional)'),
               ),
               const SizedBox(height: 32),
               SafeRideButton(label: 'Save Changes', isLoading: _isLoading, onPressed: _handleSave),

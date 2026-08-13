@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 import '../models/user_profile.dart';
 
@@ -28,6 +28,8 @@ class UserService {
     required String lastName,
     required String email,
     String? phoneNumber,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
   }) async {
     try {
       final response = await _apiClient.dio.put('/users/profile', data: {
@@ -35,7 +37,23 @@ class UserService {
         'lastName': lastName,
         'email': email,
         'phoneNumber': phoneNumber,
+        'emergencyContactName': emergencyContactName,
+        'emergencyContactPhone': emergencyContactPhone,
       });
+      return UserProfile.fromJson(response.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw UserServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  /// POST /users/profile/photo -- multipart, works for any role. See
+  /// UserService.uploadProfilePhoto() javadoc on the backend.
+  Future<UserProfile> uploadProfilePhoto(String filePath) async {
+    try {
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath),
+      });
+      final response = await _apiClient.dio.post('/users/profile/photo', data: formData);
       return UserProfile.fromJson(response.data['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw UserServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);

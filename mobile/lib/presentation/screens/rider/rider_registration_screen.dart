@@ -104,7 +104,7 @@ class _RiderRegistrationScreenState extends State<RiderRegistrationScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
-                BoxShadow(color: AppColors.primary.withOpacity(0.06), blurRadius: 20, offset: const Offset(0, 4)),
+                BoxShadow(color: AppColors.primary.withValues(alpha: 0.06), blurRadius: 20, offset: const Offset(0, 4)),
               ],
             ),
             child: SafeArea(
@@ -210,7 +210,7 @@ class _RiderRegistrationScreenState extends State<RiderRegistrationScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.outlineVariant),
                         boxShadow: [
-                          BoxShadow(color: AppColors.primary.withOpacity(0.06), blurRadius: 20, offset: const Offset(0, 4)),
+                          BoxShadow(color: AppColors.primary.withValues(alpha: 0.06), blurRadius: 20, offset: const Offset(0, 4)),
                         ],
                       ),
                       child: Row(
@@ -219,7 +219,7 @@ class _RiderRegistrationScreenState extends State<RiderRegistrationScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.1),
+                              color: AppColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(Icons.verified_user, color: AppColors.primary, size: 20),
@@ -252,7 +252,7 @@ class _RiderRegistrationScreenState extends State<RiderRegistrationScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: AppColors.outlineVariant.withOpacity(0.3))),
+              border: Border(top: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.3))),
             ),
             child: SafeArea(
               top: false,

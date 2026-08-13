@@ -6,6 +6,7 @@ import '../rider/rider_registration_screen.dart';
 import '../rider/document_upload_screen.dart';
 import '../rider/rider_profile_screen.dart';
 import '../home/rider_dashboard.dart';
+import '../home/rider_rides_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _tabs = [
     _HomeTab(),
-    _RidesTabPlaceholder(),
+    RiderRidesScreen(),
     RiderProfileScreen(),
   ];
 
@@ -46,19 +47,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _RidesTabPlaceholder extends StatelessWidget {
-  const _RidesTabPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('Ride features built in a later step'));
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Everything below is your existing Home tab content, unchanged
-// other than being wrapped in its own widget.
-// ─────────────────────────────────────────────────────────────
 
 class _HomeTab extends StatefulWidget {
   const _HomeTab();
@@ -211,9 +199,9 @@ class _Banner extends StatelessWidget {
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [

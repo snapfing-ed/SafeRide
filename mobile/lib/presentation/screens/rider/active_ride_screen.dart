@@ -30,20 +30,22 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   final _rideService = RideService();
   late Ride _ride;
   bool _busy = false;
-  late final String _statusTopic;
+  StompSubscription? _statusSub;
 
   @override
   void initState() {
     super.initState();
     _ride = widget.initialRide;
-    _statusTopic = '/topic/rides/${_ride.id}/status';
-    StompService.instance.subscribe(_statusTopic, _onStatusUpdate);
+    _statusSub = StompService.instance.subscribe(
+      '/topic/rides/${_ride.id}/status',
+      _onStatusUpdate,
+    );
     BackgroundLocationService.start(activeRideId: _ride.id);
   }
 
   @override
   void dispose() {
-    StompService.instance.unsubscribe(_statusTopic);
+    _statusSub?.cancel();
     BackgroundLocationService.start(activeRideId: null);
     super.dispose();
   }
@@ -223,7 +225,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.map_outlined, size: 64, color: _RideColors.primary.withOpacity(0.3)),
+            Icon(Icons.map_outlined, size: 64, color: _RideColors.primary.withValues(alpha: 0.3)),
             const SizedBox(height: 8),
             Text(
               'Live route tracking coming soon',

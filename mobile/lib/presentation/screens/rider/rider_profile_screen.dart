@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,6 +9,9 @@ import '../../../data/models/vehicle.dart';
 import '../../../data/services/user_service.dart';
 import '../../../data/services/rider_service.dart';
 import '../../../data/services/vehicle_service.dart';
+import '../../../data/services/auth_service.dart';
+import '../../../data/services/background_location_service.dart';
+import '../auth/login_screen.dart';
 import 'add_vehicle_screen.dart';
 import 'edit_profile_screen.dart';
 import 'document_upload_screen.dart';
@@ -90,7 +93,7 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
     }
   }
 
-  // ─── Profile photo upload ───────────────────────────────────────────
+  // â”€â”€â”€ Profile photo upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Future<void> _pickAndUploadProfilePhoto() async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -145,7 +148,7 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
     }
   }
 
-  // ─── Vehicle photo upload ────────────────────────────────────────────
+  // â”€â”€â”€ Vehicle photo upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Future<void> _pickAndUploadVehiclePhoto(Vehicle vehicle) async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -195,6 +198,38 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
     } finally {
       if (mounted) setState(() => _vehiclePhotoUploading[vehicle.id] = false);
     }
+  }
+
+  Future<void> _handleLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Log out?"),
+        content: const Text("You will need to log in again to continue."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text("Log Out", style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    // Stop posting location under a token that is about to be invalidated --
+    // matters if the rider is online when they log out.
+    await BackgroundLocationService.stop();
+    await AuthService().logout();
+
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   Future<void> _confirmDeleteVehicle(Vehicle vehicle) async {
@@ -273,6 +308,8 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
               const SizedBox(height: 32),
               _buildDocumentsSection(),
               const SizedBox(height: 32),
+              _buildSignOutButton(),
+              const SizedBox(height: 24),
             ],
           ],
         ),
@@ -555,6 +592,22 @@ class _RiderProfileScreenState extends State<RiderProfileScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSignOutButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: _handleLogout,
+        icon: const Icon(Icons.logout, color: AppColors.error),
+        label: const Text('Sign Out', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: AppColors.error, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        ),
+      ),
     );
   }
 }
