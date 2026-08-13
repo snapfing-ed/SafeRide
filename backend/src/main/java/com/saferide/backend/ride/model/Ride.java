@@ -76,7 +76,8 @@ public class Ride extends BaseEntity {
         ACCEPTED,
         IN_PROGRESS,
         COMPLETED,
-        CANCELLED
+        CANCELLED,
+        EXPIRED
     }
 
     public enum CancelledBy {

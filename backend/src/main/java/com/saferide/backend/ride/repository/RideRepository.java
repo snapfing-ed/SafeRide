@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,20 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
     long countByCustomerIdAndStatus(UUID customerId, Ride.RideStatus status);
 
     boolean existsByRiderIdAndStatusIn(UUID riderId, List<Ride.RideStatus> statuses);
+    long countByRiderIdAndStatus(UUID riderId, Ride.RideStatus status);
+
+    /**
+     * Rider's earnings for rides completed on/after startOfDay. Recomputed
+     * live from rides.fare_amount every call -- same "no stored counter"
+     * pattern as RatingService's plain-mean recompute, so it can never
+     * drift out of sync with actual completed rides. COALESCE guards the
+     * zero-completed-rides-today case, where SUM() would otherwise be NULL.
+     */
+    @Query(value = """
+            SELECT COALESCE(SUM(fare_amount), 0) FROM rides
+            WHERE rider_id = :riderId AND status = 'COMPLETED' AND completed_at >= :startOfDay
+            """, nativeQuery = true)
+    BigDecimal sumTodayEarnings(@Param("riderId") UUID riderId, @Param("startOfDay") Instant startOfDay);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
@@ -41,6 +56,19 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
             WHERE id = :rideId AND rider_id = :riderId AND status = 'IN_PROGRESS'
             """, nativeQuery = true)
     int completeRideIfInProgress(@Param("rideId") UUID rideId, @Param("riderId") UUID riderId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE rides SET status = 'EXPIRED', updated_at = NOW()
+            WHERE id = :rideId AND status = 'REQUESTED'
+            """, nativeQuery = true)
+    int expireRideIfRequested(@Param("rideId") UUID rideId);
+
+    @Query(value = """
+            SELECT id FROM rides
+            WHERE status = 'REQUESTED' AND created_at < :cutoff
+            """, nativeQuery = true)
+    List<UUID> findStaleRequestedRideIds(@Param("cutoff") Instant cutoff);
 
     @Query("""
             SELECT r FROM Ride r
