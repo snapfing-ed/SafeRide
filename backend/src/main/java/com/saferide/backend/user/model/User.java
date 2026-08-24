@@ -1,6 +1,5 @@
 package com.saferide.backend.user.model;
 import com.saferide.backend.shared.model.BaseEntity;
-import com.saferide.backend.shared.model.BaseEntity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -38,6 +37,9 @@ public class User extends BaseEntity {
     @Column(name = "profile_photo_url", length = 500)
     private String profilePhotoUrl;
 
+    @Column(name = "fcm_token", length = 500)
+    private String fcmToken;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;
@@ -56,4 +58,3 @@ public class User extends BaseEntity {
         ADMIN
     }
 }
-

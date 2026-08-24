@@ -34,6 +34,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -119,8 +120,14 @@ public class RideService {
             );
             messagingTemplate.convertAndSend(
                     "/topic/riders/" + profile.getUser().getId() + "/requests", event);
+            notificationService.sendPush(
+                    profile.getUser().getFcmToken(),
+                    "New ride request nearby",
+                    "A customer near you has requested a ride.",
+                    Map.of("type", "RIDE_REQUEST", "rideId", ride.getId().toString())
+            );
         }
-        log.info("Notified {} nearby riders for ride {} (email + WebSocket)", nearby.size(), ride.getId());
+        log.info("Notified {} nearby riders for ride {} (email + WebSocket + push)", nearby.size(), ride.getId());
     }
 
     private void notifyTargetedRider(Ride ride, UUID riderId) {
@@ -140,8 +147,14 @@ public class RideService {
         );
         messagingTemplate.convertAndSend(
                 "/topic/riders/" + profile.getUser().getId() + "/requests", event);
+        notificationService.sendPush(
+                profile.getUser().getFcmToken(),
+                "New ride request",
+                "A customer has requested you directly for a ride.",
+                Map.of("type", "RIDE_REQUEST", "rideId", ride.getId().toString())
+        );
 
-        log.info("Ride {} offered directly to rider {} (email + WebSocket)", ride.getId(), riderId);
+        log.info("Ride {} offered directly to rider {} (email + WebSocket + push)", ride.getId(), riderId);
     }
 
     // ─── Accept ─────────────────────────────────────────────────────────────
@@ -164,6 +177,7 @@ public class RideService {
         Ride ride = findByIdOrThrow(rideId);
         log.info("Ride {} accepted by rider {}", rideId, riderId);
         broadcastStatus(ride);
+        notifyCustomerPush(ride, "Rider on the way", "Your rider has accepted and is on the way.");
         return RideResponse.from(ride);
     }
 
@@ -219,6 +233,7 @@ public class RideService {
 
         log.info("Ride {} completed by rider {}", rideId, riderId);
         broadcastStatus(ride);
+        notifyCustomerPush(ride, "Ride completed", "Your ride is complete. Thanks for riding with SafeRide!");
         return RideResponse.from(ride);
     }
 
@@ -350,6 +365,20 @@ public class RideService {
     private void broadcastStatus(Ride ride) {
         messagingTemplate.convertAndSend(
                 "/topic/rides/" + ride.getId() + "/status", RideResponse.from(ride));
+    }
+
+    /**
+     * Push to the CUSTOMER side of a ride (accept/complete), separate from
+     * notifyNearbyRiders/notifyTargetedRider which push to RIDERS. Silently
+     * no-ops if the customer's fcmToken is unset, same as PushNotificationService.
+     */
+    private void notifyCustomerPush(Ride ride, String title, String body) {
+        notificationService.sendPush(
+                ride.getCustomer().getFcmToken(),
+                title,
+                body,
+                Map.of("type", "RIDE_STATUS", "rideId", ride.getId().toString())
+        );
     }
 
     private Ride findByIdOrThrow(UUID rideId) {

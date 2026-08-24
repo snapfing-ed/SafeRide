@@ -2,6 +2,7 @@ package com.saferide.backend.user.controller;
 
 import com.saferide.backend.shared.dto.ApiResponse;
 import com.saferide.backend.user.dto.ChangePasswordRequest;
+import com.saferide.backend.user.dto.UpdateFcmTokenRequest;
 import com.saferide.backend.user.dto.UpdateUserRequest;
 import com.saferide.backend.user.dto.UserProfileResponse;
 import com.saferide.backend.user.service.UserService;
@@ -88,6 +89,23 @@ public class UserController {
         UUID userId = userService.findEntityByEmail(principal.getUsername()).getId();
         userService.changePassword(userId, request);
         return ResponseEntity.ok(ApiResponse.success(null, "Password changed successfully."));
+    }
+
+    /**
+     * PUT /api/v1/users/me/fcm-token
+     * Registers/overwrites the caller's device FCM token for push
+     * notifications. Called on login and whenever Firebase issues a
+     * fresh token on the client.
+     */
+    @PutMapping("/me/fcm-token")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Void>> updateFcmToken(
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody UpdateFcmTokenRequest request
+    ) {
+        UUID userId = userService.findEntityByEmail(principal.getUsername()).getId();
+        userService.updateFcmToken(userId, request.getFcmToken());
+        return ResponseEntity.ok(ApiResponse.success(null, "FCM token updated"));
     }
 
     /**
