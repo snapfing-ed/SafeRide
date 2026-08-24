@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/ride.dart';
 import '../../../data/services/ride_service.dart';
@@ -81,7 +81,7 @@ class _RideHistoryScreenState extends State<RideHistoryScreen> {
     final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final ampm = dt.hour < 12 ? 'AM' : 'PM';
     final minute = dt.minute.toString().padLeft(2, '0');
-    return '${months[dt.month - 1]} ${dt.day}, ${dt.year} Â· $hour12:$minute $ampm';
+    return '${months[dt.month - 1]} ${dt.day}, ${dt.year} · $hour12:$minute $ampm';
   }
 
   @override
@@ -179,6 +179,7 @@ class _RideHistoryCard extends StatelessWidget {
   (Color, Color, String) get _statusStyle => switch (ride.status) {
         RideStatus.COMPLETED => (AppColors.primaryContainer.withValues(alpha: 0.15), AppColors.primary, 'Completed'),
         RideStatus.CANCELLED => (AppColors.error.withValues(alpha: 0.1), AppColors.error, 'Cancelled'),
+        RideStatus.EXPIRED => (AppColors.error.withValues(alpha: 0.1), AppColors.error, 'Expired'),
         RideStatus.IN_PROGRESS => (Colors.blue.withValues(alpha: 0.1), Colors.blue, 'In Progress'),
         RideStatus.ACCEPTED => (Colors.orange.withValues(alpha: 0.1), Colors.orange, 'Accepted'),
         RideStatus.REQUESTED => (Colors.grey.withValues(alpha: 0.1), Colors.grey, 'Requested'),
@@ -187,7 +188,7 @@ class _RideHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, label) = _statusStyle;
-    final cancelled = ride.status == RideStatus.CANCELLED;
+    final cancelled = ride.status == RideStatus.CANCELLED || ride.status == RideStatus.EXPIRED;
 
     return Material(
       color: Colors.white,
