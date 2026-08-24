@@ -18,7 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
-@Slf4j  // was @S1f4j
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -90,6 +90,20 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
         log.info("Password changed for user: {}", user.getEmail());
+    }
+
+    /**
+     * Stores the device's current FCM registration token, overwriting
+     * any previous one -- single-device-per-user for now (see V16
+     * migration comment). Called on login and on token refresh from
+     * the mobile app.
+     */
+    @Transactional
+    public void updateFcmToken(UUID userId, String fcmToken) {
+        User user = findById(userId);
+        user.setFcmToken(fcmToken);
+        userRepository.save(user);
+        log.info("FCM token updated for user: {}", user.getEmail());
     }
 
     @Transactional(readOnly = true)

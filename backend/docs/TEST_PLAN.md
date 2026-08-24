@@ -57,3 +57,28 @@ abstract class BaseIntegrationTest {
 ## Bash/curl scripts
 Stay as-is for exploratory testing and post-deploy smoke tests.
 CI runs ./gradlew test, which includes the integration suite above.
+
+## Week 15 Day 1 — Push Notifications (pending backend wiring)
+- [ ] curl: register FCM token via PUT /api/v1/users/me/fcm-token
+- [ ] curl: trigger ride request, confirm push fires to targeted/nearby riders
+- [ ] Device: cold-start tap-to-navigate
+- [ ] Device: background tap-to-navigate
+- [ ] Device: foreground in-app notification display
+
+## Week 15 Day 1 — Push Notifications
+- [x] curl: register FCM token via PUT /api/v1/users/me/fcm-token (2026-08-14)
+- [ ] curl: trigger ride request, confirm push fires to targeted/nearby riders
+- [ ] Device: cold-start tap-to-navigate
+- [ ] Device: background tap-to-navigate
+- [ ] Device: foreground in-app notification display
+
+## Week 15 Day 1 — Push Notifications
+- [x] curl: register FCM token via PUT /api/v1/users/me/fcm-token (2026-08-14)
+- [x] curl: trigger ride request, confirm push fires to nearby riders (2026-08-14) — graceful failure on fake token confirmed, ride flow unaffected
+- [ ] curl: trigger targeted ride request (notifyTargetedRider path)
+- [ ] curl: accept/complete ride, confirm customer push fires
+- [ ] Device: cold-start tap-to-navigate
+- [ ] Device: background tap-to-navigate
+- [ ] Device: foreground in-app notification display
+
+## Week 15 Day 1 — Push Notifications: paused, resume from Firebase Console isolation test

@@ -91,4 +91,5 @@ temp/
 
 ### Security credentials (never commit) ###
 firebase-service-account.json
-google-credentials.json
+google-credentials.jsonsrc/main/resources/firebase-service-account.json
+*.Zone.Identifier

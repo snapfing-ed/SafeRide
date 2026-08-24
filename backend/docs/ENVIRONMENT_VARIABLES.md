@@ -81,3 +81,6 @@ not yet required as of Day 4.
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `PLACES_API_KEY` | yes (staging/prod) | dev-only fallback in `application.yml` | Google Places API (New) key, IP-restricted (not app-restricted) since this backend calls Google server-side. Never shipped to the mobile client — see `PlacesService` for why. |
+
+## Firebase Cloud Messaging (Week 15 Day 1)
+- `src/main/resources/firebase-service-account.json` — Firebase service account key, gitignored. Required for push notifications; app runs fine without it (push silently disabled, logged as WARN on startup).
