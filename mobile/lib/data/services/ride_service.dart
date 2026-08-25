@@ -2,6 +2,7 @@
 import '../../core/network/api_client.dart';
 import '../models/ride.dart';
 import '../models/fare_estimate.dart';
+import '../models/rider_dashboard_stats.dart';
 
 class RideServiceException implements Exception {
   final String message;
@@ -159,6 +160,15 @@ class RideService {
         queryParameters: {'page': page, 'size': size},
       );
       return RideHistoryPage.fromJson(response.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw RideServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  Future<RiderDashboardStats> getDashboardStats() async {
+    try {
+      final response = await _apiClient.dio.get('/rides/dashboard-stats');
+      return RiderDashboardStats.fromJson(response.data['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw RideServiceException(_extractErrorMessage(e), statusCode: e.response?.statusCode);
     }
