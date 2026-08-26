@@ -4,6 +4,7 @@ import '../../../data/models/rider_profile.dart';
 import '../../../data/services/rider_service.dart';
 import '../../../data/services/ride_request_center.dart';
 import '../../../data/models/ride.dart';
+import '../../../data/models/rider_dashboard_stats.dart';
 import '../../../data/services/ride_service.dart';
 import '../../../data/services/stomp_service.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -60,6 +61,9 @@ class _RiderDashboardState extends State<RiderDashboard>
   StreamSubscription<Position>? _positionStream;
   LatLng? _currentPosition;
 
+  RiderDashboardStats? _stats;
+  bool _isLoadingStats = true;
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +74,21 @@ class _RiderDashboardState extends State<RiderDashboard>
     _connectStomp();
     RideRequestCenter.instance.incoming.addListener(_handleIncomingRequest);
     if (widget.profile.online) _startPositionUpdates();
+    _fetchStats();
+  }
+
+  Future<void> _fetchStats() async {
+    try {
+      final stats = await _rideService.getDashboardStats();
+      if (!mounted) return;
+      setState(() {
+        _stats = stats;
+        _isLoadingStats = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingStats = false);
+    }
   }
 
   @override
@@ -203,8 +222,10 @@ class _RiderDashboardState extends State<RiderDashboard>
         color: _DashboardColors.primary,
         onRefresh: () async {
           try {
-            final refreshed = await _riderService.getProfile();
-            widget.onProfileUpdated(refreshed);
+            await Future.wait([
+              _riderService.getProfile().then((p) => widget.onProfileUpdated(p)),
+              _fetchStats(),
+            ]);
           } catch (_) {
             // Non-fatal — keep showing what we already have.
           }
@@ -305,9 +326,8 @@ class _RiderDashboardState extends State<RiderDashboard>
   }
 
   Widget _buildEarningsCard() {
-    // No fare/payment model exists on the backend yet (no amount column
-    // on `rides`, no payment entity) — currency label shown, amount left
-    // blank rather than fabricated.
+    final earnings = _stats?.todayEarnings ?? 0.0;
+    
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -337,10 +357,10 @@ class _RiderDashboardState extends State<RiderDashboard>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     "TODAY'S EARNINGS",
                     style: TextStyle(
                       fontSize: 12,
@@ -349,7 +369,7 @@ class _RiderDashboardState extends State<RiderDashboard>
                       color: _DashboardColors.onSurfaceVariant,
                     ),
                   ),
-                  const Icon(Icons.payments, color: _DashboardColors.primary, size: 20),
+                  Icon(Icons.payments, color: _DashboardColors.primary, size: 20),
                 ],
               ),
               const SizedBox(height: 4),
@@ -366,11 +386,11 @@ class _RiderDashboardState extends State<RiderDashboard>
                     ),
                   ),
                   Text(
-                    '—',
-                    style: TextStyle(
+                    _isLoadingStats ? '—' : earnings.toStringAsFixed(2),
+                    style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: _DashboardColors.primary.withValues(alpha: 0.5),
+                      color: _DashboardColors.primary,
                     ),
                   ),
                 ],
@@ -382,9 +402,9 @@ class _RiderDashboardState extends State<RiderDashboard>
                   color: _DashboardColors.surfaceContainer,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'Earnings tracking coming soon',
-                  style: TextStyle(
+                child: Text(
+                  _isLoadingStats ? 'Updating...' : 'Completed rides',
+                  style: const TextStyle(
                     fontSize: 12,
                     color: _DashboardColors.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
@@ -427,6 +447,8 @@ class _RiderDashboardState extends State<RiderDashboard>
   }
 
   Widget _buildRidesCard(RiderProfile profile) {
+    final count = _stats?.totalRides ?? profile.totalRides;
+
     return _BentoTile(
       label: 'Total Rides',
       valueWidget: Row(
@@ -434,7 +456,7 @@ class _RiderDashboardState extends State<RiderDashboard>
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            '${profile.totalRides}',
+            _isLoadingStats ? '—' : '$count',
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,

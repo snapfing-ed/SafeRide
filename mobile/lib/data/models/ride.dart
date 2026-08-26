@@ -1,4 +1,4 @@
-﻿enum RideStatus { REQUESTED, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED }
+enum RideStatus { REQUESTED, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED, EXPIRED }
 
 RideStatus rideStatusFromString(String value) => RideStatus.values.firstWhere(
       (e) => e.name == value,
@@ -45,9 +45,6 @@ class Ride {
   final double? fareAmount;
   final double? distanceKm;
 
-  // Only populated by GET /rides/{id} (Trip Details). List/history-style
-  // endpoints leave these null -- see RideResponse.from(ride, vehicle)
-  // javadoc on the backend for why enrichment is opt-in per call site.
   final String? vehicleMake;
   final String? vehicleModel;
   final String? vehiclePlateNumber;
