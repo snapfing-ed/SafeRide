@@ -352,6 +352,18 @@ public class RideService {
                 .toList();
     }
 
+    /**
+     * Platform-wide active rides, for admin ride monitoring. Unlike
+     * getActiveRides(userId), not scoped to any single customer or rider.
+     */
+    @Transactional(readOnly = true)
+    public List<RideResponse> getAllActiveRides() {
+        return rideRepository.findAllActiveRides(ACTIVE_STATUSES)
+                .stream()
+                .map(RideResponse::from)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public Page<RideResponse> getHistory(UUID userId, Instant from, Instant to, Pageable pageable) {
         Instant effectiveFrom = from != null ? from : Instant.EPOCH;

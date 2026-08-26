@@ -6,6 +6,8 @@ import com.saferide.backend.admin.dto.AdminStatisticsResponse;
 import com.saferide.backend.admin.dto.RejectRiderRequest;
 import com.saferide.backend.admin.dto.SuspendRiderRequest;
 import com.saferide.backend.admin.service.AdminService;
+import com.saferide.backend.ride.dto.RideResponse;
+import com.saferide.backend.ride.service.RideService;
 import com.saferide.backend.rider.model.RiderProfile;
 import com.saferide.backend.shared.dto.ApiResponse;
 import com.saferide.backend.user.service.UserService;
@@ -14,12 +16,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -35,6 +40,7 @@ public class AdminController {
 
     private final AdminService adminService;
     private final UserService userService;
+    private final RideService rideService;
 
     // ─── Rider Listing ─────────────────────────────────────────────────────
 
@@ -73,6 +79,24 @@ public class AdminController {
     ) {
         return ResponseEntity.ok(ApiResponse.success(
                 adminService.getRiderDetail(id), "Rider detail retrieved."));
+    }
+
+    /**
+     * GET /api/v1/admin/riders/{id}/rides
+     * Ride history for a specific rider, for admin review (e.g. investigating
+     * complaints, verifying activity before suspension). Reuses
+     * RideService.getHistory() directly with the target rider's ID rather than
+     * the admin's own ID.
+     */
+    @GetMapping("/riders/{id}/rides")
+    public ResponseEntity<ApiResponse<Page<RideResponse>>> getRiderRideHistory(
+            @PathVariable UUID id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            Pageable pageable
+    ) {
+        Page<RideResponse> response = rideService.getHistory(id, from, to, pageable);
+        return ResponseEntity.ok(ApiResponse.success(response, "Rider ride history retrieved."));
     }
 
     // ─── Verification Actions ──────────────────────────────────────────────
@@ -130,6 +154,19 @@ public class AdminController {
     ) {
         adminService.activateRider(id, resolveAdminId(principal));
         return ResponseEntity.ok(ApiResponse.success(null, "Rider reactivated."));
+    }
+
+    // ─── Ride Monitoring ────────────────────────────────────────────────────
+
+    /**
+     * GET /api/v1/admin/rides/active
+     * All active rides platform-wide (not scoped to any single user), for
+     * the Ride Monitoring dashboard.
+     */
+    @GetMapping("/rides/active")
+    public ResponseEntity<ApiResponse<List<RideResponse>>> getAllActiveRides() {
+        return ResponseEntity.ok(ApiResponse.success(
+                rideService.getAllActiveRides(), "Active rides retrieved."));
     }
 
     // ─── Statistics ────────────────────────────────────────────────────────

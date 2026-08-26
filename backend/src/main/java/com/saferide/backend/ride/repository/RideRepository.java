@@ -77,7 +77,20 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
             ORDER BY r.createdAt DESC
             """)
     List<Ride> findActiveRidesForUser(@Param("userId") UUID userId,
-                                       @Param("statuses") List<Ride.RideStatus> statuses);
+                                        @Param("statuses") List<Ride.RideStatus> statuses);
+
+    /**
+     * All rides currently in an active state platform-wide, for admin
+     * monitoring -- unlike findActiveRidesForUser, this is intentionally
+     * NOT scoped to a customer or rider, since an admin needs visibility
+     * across every in-flight ride, not just their own.
+     */
+    @Query("""
+            SELECT r FROM Ride r
+            WHERE r.status IN :statuses
+            ORDER BY r.createdAt DESC
+            """)
+    List<Ride> findAllActiveRides(@Param("statuses") List<Ride.RideStatus> statuses);
 
     /**
      * Full history for a user (as customer or rider), optionally bounded by
@@ -95,7 +108,7 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
             ORDER BY r.createdAt DESC
             """)
     Page<Ride> findHistoryForUser(@Param("userId") UUID userId,
-                                   @Param("from") Instant from,
-                                   @Param("to") Instant to,
-                                   Pageable pageable);
+                                    @Param("from") Instant from,
+                                    @Param("to") Instant to,
+                                    Pageable pageable);
 }
