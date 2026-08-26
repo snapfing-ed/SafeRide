@@ -44,29 +44,59 @@ export function PendingRidersPage() {
   };
 
   const columns = [
-    { title: 'Name', dataIndex: 'fullName', key: 'fullName' },
+    {
+      title: 'Name',
+      dataIndex: 'fullName',
+      key: 'fullName',
+      render: (name: string, record: AdminRiderSummary) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              backgroundColor: '#e0e3e5',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 600,
+              fontSize: 12,
+              color: '#3f4941',
+            }}
+          >
+            {(name?.split(' ').map((w) => w[0]).join('') ?? 'U').slice(0, 2).toUpperCase()}
+          </div>
+          <span style={{ fontWeight: 500 }}>{name}</span>
+        </div>
+      ),
+    },
     {
       title: 'Date Applied',
       dataIndex: 'submittedAt',
       key: 'submittedAt',
       render: (val: string) => new Date(val).toLocaleString(),
     },
-    { title: 'License #', dataIndex: 'licenseNumber', key: 'licenseNumber' },
+    {
+      title: 'License #',
+      dataIndex: 'licenseNumber',
+      key: 'licenseNumber',
+      render: (val: string) => <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>{val}</span>,
+    },
     {
       title: 'Status',
       dataIndex: 'verificationStatus',
       key: 'verificationStatus',
+      align: 'center',
       render: (status: AdminRiderSummary['verificationStatus']) => <RiderStatusBadge status={status} />,
     },
   ];
 
   return (
     <div>
-      <Typography.Title level={3}>
-        Rider Verification Queue <Tag color="gold">{total} Pending</Tag>
-      </Typography.Title>
+      <Typography.Title level={3}>Rider Verification Queue</Typography.Title>
+      <Typography.Text type="secondary">Review and approve new rider applications.</Typography.Text>
 
-      <Row gutter={16}>
+      <Row gutter={16} style={{ marginTop: 16 }}>
         <Col span={14}>
           <Table
             rowKey="riderId"
@@ -75,7 +105,10 @@ export function PendingRidersPage() {
             loading={loading}
             onRow={(record) => ({
               onClick: () => loadDetail(record.riderId),
-              style: { cursor: 'pointer', background: record.riderId === selectedId ? '#f0f5ff' : undefined },
+              style: {
+                cursor: 'pointer',
+                background: record.riderId === selectedId ? '#f2f4f6' : undefined,
+              },
             })}
             pagination={{
               current: page + 1,
@@ -83,10 +116,15 @@ export function PendingRidersPage() {
               total,
               onChange: (p) => setPage(p - 1),
             }}
+            size="small"
           />
         </Col>
         <Col span={10}>
-          <RiderDetailPanel rider={detail} loading={detailLoading} onActionComplete={handleActionComplete} />
+          <RiderDetailPanel
+            rider={detail}
+            loading={detailLoading}
+            onActionComplete={handleActionComplete}
+          />
         </Col>
       </Row>
     </div>

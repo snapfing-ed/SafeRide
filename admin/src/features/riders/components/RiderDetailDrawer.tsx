@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react';
+import { Drawer, Space, Button, message, Popconfirm, Tabs, Spin } from 'antd';
+import { StopOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import type { AdminRiderDetail } from '../types';
+import { fetchRiderDetail, suspendRider, activateRider } from '../ridersApi';
+import { RiderStatusBadge } from './RiderStatusBadge';
+import { RiderProfileTab } from './RiderProfileTab';
+import { RiderDocumentsTab } from './RiderDocumentsTab';
+import { RiderRideHistoryTab } from './RiderRideHistoryTab';
+import { SuspendReasonModal } from './SuspendReasonModal';
+
+interface Props {
+  riderId: string | null;
+  onClose: () => void;
+  onActionComplete: () => void; // refresh the parent table list
+}
+
+export function RiderDetailDrawer({ riderId, onClose, onActionComplete }: Props) {
+  const [rider, setRider] = useState<AdminRiderDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [suspendModalOpen, setSuspendModalOpen] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!riderId) return;
+    setLoading(true);
+    setRider(null);
+    fetchRiderDetail(riderId)
+      .then(setRider)
+      .finally(() => setLoading(false));
+  }, [riderId]);
+
+  const handleSuspend = async (reason: string) => {
+    if (!rider) return;
+    setActionLoading(true);
+    try {
+      await suspendRider(rider.riderId, reason);
+      message.success('Rider suspended.');
+      setSuspendModalOpen(false);
+      const refreshed = await fetchRiderDetail(rider.riderId);
+      setRider(refreshed);
+      onActionComplete();
+    } catch {
+      message.error('Failed to suspend rider.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleActivate = async () => {
+    if (!rider) return;
+    setActionLoading(true);
+    try {
+      await activateRider(rider.riderId);
+      message.success('Rider reactivated.');
+      const refreshed = await fetchRiderDetail(rider.riderId);
+      setRider(refreshed);
+      onActionComplete();
+    } catch {
+      message.error('Failed to reactivate rider.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open={!!riderId}
+      onClose={onClose}
+      width={480}
+      title={
+        rider ? (
+          <Space direction="vertical" size={4}>
+            <Space align="center">
+              <span style={{ fontSize: 18, fontWeight: 700 }}>{rider.fullName}</span>
+              <RiderStatusBadge status={rider.verificationStatus} />
+            </Space>
+            <span style={{ fontSize: 12, color: '#8c8c8c' }}>ID: {rider.riderId.slice(0, 8)}</span>
+          </Space>
+        ) : (
+          'Loading...'
+        )
+      }
+    >
+      {loading || !rider ? (
+        <Spin style={{ display: 'block', margin: '60px auto' }} />
+      ) : (
+        <>
+          <Space style={{ marginBottom: 16, width: '100%' }}>
+            {rider.verificationStatus === 'SUSPENDED' ? (
+              <Popconfirm title="Reactivate this rider?" onConfirm={handleActivate} okText="Activate">
+                <Button type="primary" icon={<CheckCircleOutlined />} loading={actionLoading}>
+                  Activate Rider
+                </Button>
+              </Popconfirm>
+            ) : (
+              rider.verificationStatus === 'APPROVED' && (
+                <Button danger icon={<StopOutlined />} onClick={() => setSuspendModalOpen(true)}>
+                  Suspend Rider
+                </Button>
+              )
+            )}
+          </Space>
+
+          <Tabs
+            items={[
+              { key: 'profile', label: 'Profile', children: <RiderProfileTab rider={rider} /> },
+              { key: 'documents', label: 'Documents', children: <RiderDocumentsTab documents={rider.documents} /> },
+              { key: 'history', label: 'Ride History', children: <RiderRideHistoryTab riderId={rider.riderId} /> },
+            ]}
+          />
+        </>
+      )}
+
+      <SuspendReasonModal
+        open={suspendModalOpen}
+        riderName={rider?.fullName ?? ''}
+        onCancel={() => setSuspendModalOpen(false)}
+        onConfirm={handleSuspend}
+        confirmLoading={actionLoading}
+      />
+    </Drawer>
+  );
+}

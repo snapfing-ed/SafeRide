@@ -4,8 +4,9 @@ import { LoginPage } from '../../features/auth/LoginPage';
 import { AppShell } from '../../layout/AppShell';
 import { DashboardHome } from '../../features/dashboard/DashboardHome';
 import { PendingRidersPage } from '../../features/riders/PendingRidersPage';
-import { AllRidersPage } from '../../features/riders/AllRidersPage';
+import { RiderManagementPage } from '../../features/riders/RiderManagementPage';
 import { ActiveRidesPage } from '../../features/rides/ActiveRidesPage';
+import { ComingSoonPage } from '../../features/shared/ComingSoonPage';
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -17,8 +18,11 @@ const router = createBrowserRouter([
         children: [
           { path: '/', element: <DashboardHome /> },
           { path: '/riders/pending', element: <PendingRidersPage /> },
-          { path: '/riders', element: <AllRidersPage /> },
+          { path: '/riders', element: <RiderManagementPage /> },
           { path: '/rides/active', element: <ActiveRidesPage /> },
+          { path: '/analytics', element: <ComingSoonPage title="Analytics" /> },
+          { path: '/reports', element: <ComingSoonPage title="Reports" /> },
+          { path: '/incidents', element: <ComingSoonPage title="Incident Management" /> },
         ],
       },
     ],

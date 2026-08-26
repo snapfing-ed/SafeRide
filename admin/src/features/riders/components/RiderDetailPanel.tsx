@@ -1,6 +1,17 @@
 import { useState } from 'react';
-import { Card, Descriptions, Button, Space, Popconfirm, message, Empty, Row, Col } from 'antd';
-import { CheckOutlined, StopOutlined } from '@ant-design/icons';
+import {
+  Card,
+  Descriptions,
+  Button,
+  Space,
+  Popconfirm,
+  message,
+  Empty,
+  Row,
+  Col,
+  Avatar,
+} from 'antd';
+import { CheckOutlined, StopOutlined, UserOutlined } from '@ant-design/icons';
 import type { AdminRiderDetail } from '../types';
 import { RiderStatusBadge } from './RiderStatusBadge';
 import { AuthenticatedImage } from './AuthenticatedImage';
@@ -19,12 +30,12 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
 
   if (!rider && !loading) {
     return (
-      <Card style={{ height: '100%' }}>
+      <Card style={{ height: '100%', borderRadius: 12, border: '1px solid #e0e3e5' }}>
         <Empty description="Select a rider to review" style={{ marginTop: 60 }} />
       </Card>
     );
   }
-  if (!rider) return <Card loading style={{ height: '100%' }} />;
+  if (!rider) return <Card loading style={{ height: '100%', borderRadius: 12 }} />;
 
   const handleApprove = async () => {
     setActionLoading(true);
@@ -54,24 +65,77 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
   };
 
   return (
-    <Card style={{ height: '100%' }} bodyStyle={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div style={{ marginBottom: 16 }}>
-        <Space align="center" style={{ marginBottom: 8 }}>
-          <h3 style={{ margin: 0 }}>{rider.fullName}</h3>
+    <Card
+      style={{
+        height: '100%',
+        borderRadius: 12,
+        border: '1px solid #e0e3e5',
+        boxShadow: '0 10px 15px -3px rgba(0,0,0,0.02)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
+      bodyStyle={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 0 }}
+    >
+      {/* ───── Hero (avatar + name + status) ───── */}
+      <div
+        style={{
+          padding: 24,
+          textAlign: 'center',
+          borderBottom: '1px solid #e0e3e5',
+          background: '#fff',
+        }}
+      >
+        <Avatar
+          size={96}
+          icon={<UserOutlined />}
+          style={{ backgroundColor: '#0D7C4B', marginBottom: 12 }}
+        />
+        <div style={{ fontSize: 20, fontWeight: 700 }}>{rider.fullName}</div>
+        <Space style={{ marginTop: 8 }}>
           <RiderStatusBadge status={rider.verificationStatus} />
         </Space>
-        <Descriptions column={1} size="small">
+        <div
+          style={{
+            fontSize: 12,
+            color: '#8c8c8c',
+            fontFamily: 'JetBrains Mono, monospace',
+            marginTop: 4,
+          }}
+        >
+          ID: {rider.riderId.slice(0, 8)}
+        </div>
+      </div>
+
+      {/* ───── Personal Information ───── */}
+      <div style={{ padding: 16, borderBottom: '1px solid #e0e3e5' }}>
+        <h4 style={{ marginBottom: 12, fontSize: 14, fontWeight: 600 }}>Personal Information</h4>
+        <Descriptions column={1} size="small" colon={false}>
           <Descriptions.Item label="Email">{rider.email}</Descriptions.Item>
           <Descriptions.Item label="Phone">{rider.phoneNumber}</Descriptions.Item>
           <Descriptions.Item label="License #">{rider.licenseNumber}</Descriptions.Item>
           {rider.rejectionReason && (
-            <Descriptions.Item label="Rejection reason">{rider.rejectionReason}</Descriptions.Item>
+            <Descriptions.Item label="Rejection Reason">
+              <span style={{ color: '#BA1A1A' }}>{rider.rejectionReason}</span>
+            </Descriptions.Item>
           )}
         </Descriptions>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        <h4>Documents</h4>
+      {/* ───── Documents ───── */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        <h4
+          style={{
+            marginBottom: 12,
+            fontSize: 12,
+            fontWeight: 600,
+            color: '#3f4941',
+            textTransform: 'uppercase',
+            letterSpacing: '0.02em',
+          }}
+        >
+          Documents &amp; Verification
+        </h4>
         {rider.documents.length === 0 ? (
           <Empty description="No documents uploaded" />
         ) : (
@@ -80,8 +144,9 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
               <Col span={12} key={doc.documentId}>
                 <Card
                   size="small"
-                  title={doc.documentType.replace(/_/g, ' ')}
-                  extra={<span style={{ fontSize: 12 }}>{doc.status}</span>}
+                  title={<span style={{ fontSize: 13 }}>{doc.documentType.replace(/_/g, ' ')}</span>}
+                  extra={<span style={{ fontSize: 12, color: '#8c8c8c' }}>{doc.status}</span>}
+                  style={{ borderRadius: 8 }}
                 >
                   <AuthenticatedImage fileUrl={doc.fileUrl} alt={doc.documentType} />
                 </Card>
@@ -91,22 +156,31 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         )}
       </div>
 
+      {/* ───── Actions (only for PENDING) ───── */}
       {rider.verificationStatus === 'PENDING' && (
-        <Space style={{ marginTop: 16 }}>
+        <div
+          style={{
+            padding: 16,
+            borderTop: '1px solid #e0e3e5',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
           <Popconfirm
             title="Approve this rider?"
             description="They will become visible to customers immediately."
             onConfirm={handleApprove}
             okText="Approve"
           >
-            <Button type="primary" icon={<CheckOutlined />} loading={actionLoading}>
+            <Button type="primary" block icon={<CheckOutlined />} loading={actionLoading}>
               Approve Rider
             </Button>
           </Popconfirm>
-          <Button danger icon={<StopOutlined />} onClick={() => setRejectModalOpen(true)}>
+          <Button danger block icon={<StopOutlined />} onClick={() => setRejectModalOpen(true)}>
             Reject with Reason
           </Button>
-        </Space>
+        </div>
       )}
 
       <RejectReasonModal

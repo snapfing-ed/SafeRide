@@ -1,6 +1,6 @@
 import { apiClient } from '../../core/api/apiClient';
 import type { ApiResponse } from '../../core/api/apiClient';
-import type { AdminRiderSummary, AdminRiderDetail, Page } from './types';
+import type { AdminRiderSummary, AdminRiderDetail, RideHistoryItem, Page } from './types';
 
 export async function fetchPendingRiders(page: number, size = 20): Promise<Page<AdminRiderSummary>> {
   const res = await apiClient.get<ApiResponse<Page<AdminRiderSummary>>>(
@@ -27,6 +27,14 @@ export async function fetchRiderDetail(riderId: string): Promise<AdminRiderDetai
   return res.data.data;
 }
 
+export async function fetchRiderRideHistory(riderId: string, page: number, size = 10): Promise<Page<RideHistoryItem>> {
+  const res = await apiClient.get<ApiResponse<Page<RideHistoryItem>>>(
+    `/admin/riders/${riderId}/rides`,
+    { params: { page, size } }
+  );
+  return res.data.data;
+}
+
 export async function approveRider(riderId: string): Promise<void> {
   await apiClient.post(`/admin/riders/${riderId}/approve`);
 }
@@ -43,14 +51,8 @@ export async function activateRider(riderId: string): Promise<void> {
   await apiClient.post(`/admin/riders/${riderId}/activate`);
 }
 
-// Fetch a document as an authenticated blob and return an object URL.
-// FileController requires a Bearer token, which a plain <img src> can't send.
 export async function fetchDocumentBlobUrl(fileUrl: string): Promise<string> {
-  // fileUrl from the backend may be an absolute path like "/api/v1/files/xyz"
-  // or already relative — apiClient's baseURL already includes /api/v1, so
-  // strip a leading "/api/v1" if present to avoid duplicating it.
   const path = fileUrl.replace(/^\/api\/v1/, '');
   const res = await apiClient.get(path, { responseType: 'blob' });
   return URL.createObjectURL(res.data);
 }
-
