@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Card, Tag, Empty, Spin, Button, Row, Col } from 'antd';
+﻿import { useEffect, useState, useCallback } from 'react';
+import { Card, Tag, Empty, Spin, Button, Row, Col, Space } from 'antd';
+import { EnvironmentOutlined, FlagOutlined } from '@ant-design/icons';
 import type { RideHistoryItem, RideStatus } from '../types';
 import { fetchRiderRideHistory } from '../ridersApi';
 
@@ -53,8 +54,16 @@ export function RiderRideHistoryTab({ riderId }: { riderId: string }) {
               </Row>
               <Row justify="space-between" align="top">
                 <Col span={14}>
-                  <div style={{ marginBottom: 4 }}>?? {ride.pickupAddress ?? 'Unknown pickup'}</div>
-                  <div>?? {ride.dropoffAddress ?? 'Unknown dropoff'}</div>
+                  <Space direction="vertical" size={4}>
+                    <Space size={6}>
+                      <EnvironmentOutlined style={{ color: '#006139' }} />
+                      {ride.pickupAddress ?? 'Unknown pickup'}
+                    </Space>
+                    <Space size={6}>
+                      <FlagOutlined style={{ color: '#8c8c8c' }} />
+                      {ride.dropoffAddress ?? 'Unknown dropoff'}
+                    </Space>
+                  </Space>
                   {ride.cancellationReason && (
                     <div style={{ color: '#ba1a1a', fontSize: 12, marginTop: 4 }}>
                       Cancelled: {ride.cancellationReason}
@@ -63,7 +72,7 @@ export function RiderRideHistoryTab({ riderId }: { riderId: string }) {
                 </Col>
                 <Col span={10} style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 600 }}>
-                    {ride.fareAmount != null ? `K ${ride.fareAmount.toFixed(2)}` : '�'}
+                    {ride.fareAmount != null ? `K ${ride.fareAmount.toFixed(2)}` : 'N/A'}
                   </div>
                   <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
                     {new Date(ride.createdAt).toLocaleString()}

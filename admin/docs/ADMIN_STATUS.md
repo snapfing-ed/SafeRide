@@ -82,3 +82,55 @@
 ## Deferred to future updates (not started)
 - Analytics, Reports, Incident Management: nav items exist and route to a
   shared ComingSoonPage component; no real implementation yet.
+
+## Post-Week-18 Bugfixes (this session)
+- [x] FIXED: Documents tab "Failed to load document" -- root cause was
+      fetchDocumentBlobUrl stripping a /api/v1 prefix that was never
+      present. Backend's AdminRiderDetailResponse.documents[].fileUrl is a
+      BARE relative path (e.g. "licenses/uuid.jpg"), not prefixed with
+      /api/v1 or /files/ at all. Fix: build the full path explicitly as
+      `/files/${fileUrl}` instead of attempting to strip a prefix.
+- [x] CONFIRMED WORKING: Ride History tab was never actually broken -- an
+      earlier screenshot showing "No rides yet" for Eddie Kasongo was taken
+      before the first real end-to-end ride test ran. Verified via direct
+      curl: GET /admin/riders/{id}/rides correctly returns 17 real rides
+      (mix of COMPLETED/CANCELLED) once real ride data existed.
+- [ ] OPEN: GET /api/v1/admin/rides/active returned a 401 during one
+      browser session after being open a while -- suspected access-token
+      expiry (15 min TTL) not being caught by the refresh interceptor for
+      this specific polling call. Not yet reproduced/confirmed as a real
+      bug vs. a one-off. Revisit if it recurs.
+- [ ] NEW SCOPE IDENTIFIED (not yet built): Vehicle details ARE populated
+      on the backend (confirmed via mobile app screenshot -- Toyota Camry,
+      plate ABC 1234) even though AdminRiderDetailResponse does not
+      currently expose vehicle fields. Contradicts earlier assumption that
+      vehicle/ package was entirely unbuilt -- it is functional, just not
+      wired into the admin detail response yet. Needs: extend
+      AdminRiderDetailResponse with vehicle fields (same pattern as
+      RideResponse.from(ride, vehicle)), surface in RiderProfileTab.tsx.
+- [ ] NEW SCOPE IDENTIFIED (not yet built): Profile photo should render as
+      the drawer header avatar, not just another entry in the Documents
+      grid -- filter documents for documentType === "PROFILE_PHOTO" and
+      use it in RiderDetailDrawer's header once fetched as an authenticated
+      blob (same AuthenticatedImage pattern).
+
+## Post-Week-18 Feature Additions (this session)
+- [x] Backend: AdminRiderDetailResponse extended with vehicleMake/Model/
+      Year/Color/PlateNumber/PhotoUrl. AdminService.getRiderDetail() looks
+      up via VehicleRepository.findByRiderProfileId(), preferring an active
+      vehicle, falling back to any vehicle if none are marked active, null
+      if the rider has none on file. Curl-verified against Eddie Kasongo's
+      real Toyota Camry (Silver, ABC 1234, 2022).
+- [x] Frontend: RiderProfileTab.tsx now shows a "Vehicle Details" card
+      beneath Personal Information, matching the mobile app's own profile
+      screen layout. Empty state ("No vehicle on file") shown when a rider
+      has none.
+- [x] Frontend: RiderDetailDrawer.tsx header now shows the rider's
+      PROFILE_PHOTO document as a circular avatar (fetched as an
+      authenticated blob, same pattern as AuthenticatedImage), falling back
+      to a generic user icon if no profile photo document exists.
+- [x] FIXED: RiderRideHistoryTab.tsx had corrupted emoji characters (pickup/
+      dropoff pin icons, en-dash) from an earlier PowerShell Set-Content
+      write without -Encoding UTF8. Replaced with AntD icon components
+      (EnvironmentOutlined/FlagOutlined) instead of raw emoji to avoid
+      recurrence of this encoding class of bug.

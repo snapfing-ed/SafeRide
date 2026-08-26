@@ -1,4 +1,4 @@
-export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+﻿export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 export interface AdminRiderSummary {
   riderId: string;
@@ -16,15 +16,6 @@ export interface DocumentSummary {
   status: string;
 }
 
-export interface AdminVehicle {
-  id: string;
-  make: string;
-  model: string;
-  color: string;
-  plateNumber: string;
-  photoUrl?: string | null;
-}
-
 export interface AdminRiderDetail {
   riderId: string;
   fullName: string;
@@ -33,8 +24,13 @@ export interface AdminRiderDetail {
   licenseNumber: string;
   verificationStatus: VerificationStatus;
   rejectionReason: string | null;
-  vehicles: AdminVehicle[];
   documents: DocumentSummary[];
+  vehicleMake: string | null;
+  vehicleModel: string | null;
+  vehicleYear: number | null;
+  vehicleColor: string | null;
+  vehiclePlateNumber: string | null;
+  vehiclePhotoUrl: string | null;
 }
 
 export type RideStatus = 'REQUESTED' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
