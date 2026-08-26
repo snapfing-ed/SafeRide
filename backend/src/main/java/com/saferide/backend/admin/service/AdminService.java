@@ -10,6 +10,8 @@ import com.saferide.backend.rider.repository.RiderProfileRepository;
 import com.saferide.backend.rider.service.RiderService;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
+import com.saferide.backend.vehicle.model.Vehicle;
+import com.saferide.backend.vehicle.repository.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,6 +32,7 @@ public class AdminService {
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final VehicleRepository vehicleRepository;
 
     // ─── Verification ──────────────────────────────────────────────────────
 
@@ -56,7 +59,8 @@ public class AdminService {
     }
 
     /**
-     * GET /admin/riders/{id} — full details including uploaded documents.
+     * GET /admin/riders/{id} — full details including uploaded documents and
+     * current vehicle (if any).
      */
     @Transactional(readOnly = true)
     public AdminRiderDetailResponse getRiderDetail(UUID riderId) {
@@ -75,7 +79,20 @@ public class AdminService {
                         .build())
                 .toList();
 
-        return AdminRiderDetailResponse.builder()
+        // A rider may have zero, one, or multiple vehicles on file. Surface
+        // the first active one as "current" — same simplification the ride
+        // side already makes (Ride.vehicleId is a single plain UUID, not a
+        // list). Falls back to any vehicle if none are marked active, since
+        // an inactive-but-only vehicle is still more useful to show than
+        // nothing at all.
+        Vehicle vehicle = vehicleRepository.findByRiderProfileId(profile.getId())
+                .stream()
+                .filter(Vehicle::isActive)
+                .findFirst()
+                .or(() -> vehicleRepository.findByRiderProfileId(profile.getId()).stream().findFirst())
+                .orElse(null);
+
+        AdminRiderDetailResponse.AdminRiderDetailResponseBuilder builder = AdminRiderDetailResponse.builder()
                 .riderId(profile.getId())
                 .fullName(profile.getUser().getFirstName() + " " + profile.getUser().getLastName())
                 .email(profile.getUser().getEmail())
@@ -83,8 +100,18 @@ public class AdminService {
                 .licenseNumber(profile.getLicenseNumber())
                 .verificationStatus(profile.getVerificationStatus())
                 .rejectionReason(profile.getRejectionReason())
-                .documents(docs)
-                .build();
+                .documents(docs);
+
+        if (vehicle != null) {
+            builder.vehicleMake(vehicle.getMake())
+                    .vehicleModel(vehicle.getModel())
+                    .vehicleYear(vehicle.getYear())
+                    .vehicleColor(vehicle.getColor())
+                    .vehiclePlateNumber(vehicle.getPlateNumber())
+                    .vehiclePhotoUrl(vehicle.getPhotoUrl());
+        }
+
+        return builder.build();
     }
 
     @Transactional

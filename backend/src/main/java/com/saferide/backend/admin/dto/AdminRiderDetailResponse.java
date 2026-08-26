@@ -20,6 +20,18 @@ public class AdminRiderDetailResponse {
     private String rejectionReason;       // null unless status == REJECTED
     private List<DocumentSummary> documents;
 
+    // Vehicle fields — null if the rider has no vehicle on file yet.
+    // A rider can technically have multiple Vehicle rows (VehicleRepository
+    // supports it), but the admin detail view only needs to show their
+    // current/active one, same simplification RideResponse.from(ride, vehicle)
+    // already makes for ride-level vehicle display.
+    private String vehicleMake;
+    private String vehicleModel;
+    private int vehicleYear;
+    private String vehicleColor;
+    private String vehiclePlateNumber;
+    private String vehiclePhotoUrl;
+
     @Data
     @Builder
     public static class DocumentSummary {
