@@ -61,6 +61,16 @@ public class RateLimitFilter implements Filter {
             return;
         }
         HttpServletRequest httpRequest = (HttpServletRequest) request;
+
+        // Admin dashboard and management endpoints are authenticated by
+        // JWT + ROLE_ADMIN, so the IP-based rate limiter is not needed
+        // here. Bypassing prevents the admin dashboard's multiple
+        // simultaneous data-fetch calls from hitting the 20/min limit.
+        if (httpRequest.getRequestURI().startsWith("/api/v1/admin")) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         RateLimitTier tier = resolveTier(httpRequest.getRequestURI());
         String clientKey = resolveClientKey(httpRequest);
         String bucketKey = tier.pathPrefix() + "|" + clientKey;

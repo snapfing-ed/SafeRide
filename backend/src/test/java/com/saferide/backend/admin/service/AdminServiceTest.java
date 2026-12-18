@@ -12,6 +12,8 @@ import com.saferide.backend.rider.service.RiderService;
 import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
+import com.saferide.backend.ride.repository.RideRepository;
+import com.saferide.backend.vehicle.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -42,6 +44,9 @@ class AdminServiceTest {
     @Mock DocumentRepository documentRepository;
     @Mock UserRepository userRepository;
     @Mock NotificationService notificationService;
+
+    @Mock VehicleRepository vehicleRepository;
+    @Mock RideRepository rideRepository;
 
     @InjectMocks AdminService adminService;
 
@@ -161,6 +166,7 @@ class AdminServiceTest {
 
             when(riderProfileRepository.findById(riderId)).thenReturn(Optional.of(riderProfile));
             when(documentRepository.findByUserId(riderUser.getId())).thenReturn(List.of(doc));
+            when(vehicleRepository.findByRiderProfileId(any())).thenReturn(List.of());
 
             AdminRiderDetailResponse detail = adminService.getRiderDetail(riderId);
 

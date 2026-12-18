@@ -111,4 +111,39 @@ public interface RideRepository extends JpaRepository<Ride, UUID> {
                                     @Param("from") Instant from,
                                     @Param("to") Instant to,
                                     Pageable pageable);
+
+    /**
+     * Daily ride count + revenue for the last :days days, for the admin
+     * analytics dashboard (RideTrendsChart / RevenueTrendsChart). Only
+     * COMPLETED rides count toward revenue; all statuses count toward
+     * rideCount so cancellation/expiry rate is visible in the raw trend.
+     */
+    @Query(value = """
+            SELECT DATE(created_at) AS day,
+                   COUNT(*) AS ride_count,
+                   COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN fare_amount ELSE 0 END), 0) AS revenue
+            FROM rides
+            WHERE created_at >= NOW() - (CAST(:days AS text) || ' days')::interval
+            GROUP BY DATE(created_at)
+            ORDER BY day ASC
+            """, nativeQuery = true)
+    List<Object[]> findDailyRideTrends(@Param("days") int days);
+
+    /**
+     * All rides platform-wide, optionally filtered by status, within a date
+     * range -- for admin Trip Report exports. Unlike findHistoryForUser,
+     * intentionally not scoped to any customer/rider. :status may be null
+     * to mean "any status"; from/to are always non-null by the time they
+     * reach here (same EPOCH/now() default pattern as getHistory()).
+     */
+    @Query("""
+            SELECT r FROM Ride r
+            WHERE (:status IS NULL OR r.status = :status)
+            AND r.createdAt BETWEEN :from AND :to
+            ORDER BY r.createdAt DESC
+            """)
+    Page<Ride> findAllRidesForAdmin(@Param("status") Ride.RideStatus status,
+                                      @Param("from") Instant from,
+                                      @Param("to") Instant to,
+                                      Pageable pageable);
 }

@@ -364,7 +364,20 @@ public class RideService {
                 .toList();
     }
 
+    /**
+     * All rides platform-wide, optionally filtered by status and a date
+     * range -- for admin Trip Report exports (GET /admin/rides). Reuses
+     * RideRepository.findAllRidesForAdmin(); from/to default the same way
+     * getHistory() does when the caller omits them.
+     */
     @Transactional(readOnly = true)
+    public Page<RideResponse> getAllRidesForAdmin(Ride.RideStatus status, Instant from, Instant to, Pageable pageable) {
+        Instant effectiveFrom = from != null ? from : Instant.EPOCH;
+        Instant effectiveTo = to != null ? to : Instant.now();
+        return rideRepository.findAllRidesForAdmin(status, effectiveFrom, effectiveTo, pageable)
+                .map(RideResponse::from);
+    }
+
     public Page<RideResponse> getHistory(UUID userId, Instant from, Instant to, Pageable pageable) {
         Instant effectiveFrom = from != null ? from : Instant.EPOCH;
         Instant effectiveTo = to != null ? to : Instant.now();

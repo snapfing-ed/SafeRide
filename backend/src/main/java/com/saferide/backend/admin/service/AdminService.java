@@ -3,10 +3,15 @@ package com.saferide.backend.admin.service;
 import com.saferide.backend.admin.dto.AdminRiderDetailResponse;
 import com.saferide.backend.admin.dto.AdminRiderSummaryResponse;
 import com.saferide.backend.admin.dto.AdminStatisticsResponse;
+import com.saferide.backend.admin.dto.RegistrationTrendPoint;
+import com.saferide.backend.admin.dto.RiderHotspot;
+import com.saferide.backend.admin.dto.RiderStatusCount;
+import com.saferide.backend.admin.dto.RideTrendPoint;
 import com.saferide.backend.document.repository.DocumentRepository;
 import com.saferide.backend.notification.service.NotificationService;
 import com.saferide.backend.rider.model.RiderProfile;
 import com.saferide.backend.rider.repository.RiderProfileRepository;
+import com.saferide.backend.ride.repository.RideRepository;
 import com.saferide.backend.rider.service.RiderService;
 import com.saferide.backend.user.model.User;
 import com.saferide.backend.user.repository.UserRepository;
@@ -19,6 +24,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +42,7 @@ public class AdminService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final VehicleRepository vehicleRepository;
+    private final RideRepository rideRepository;
 
     // ─── Verification ──────────────────────────────────────────────────────
 
@@ -191,6 +201,98 @@ public class AdminService {
                 .build();
     }
 
+
+    /**
+     * Resolve a RiderProfile ID (used throughout the admin UI, e.g. drawer
+     * URLs) to the underlying User ID that rides.rider_id actually
+     * references. Needed because RideService.getHistory() matches against
+     * r.rider.id (User), not RiderProfile.id -- passing the profile ID
+     * straight through silently returns zero rides for every rider.
+     */
+    @Transactional(readOnly = true)
+    public UUID resolveUserIdForRiderProfile(UUID riderProfileId) {
+        RiderProfile profile = riderProfileRepository.findById(riderProfileId)
+                .orElseThrow(() -> new com.saferide.backend.shared.exception
+                        .ResourceNotFoundException("RiderProfile", riderProfileId.toString()));
+        return profile.getUser().getId();
+    }
+
+
+    // ─── Analytics ─────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<RideTrendPoint> getRideTrends(int days) {
+        List<Object[]> rows = rideRepository.findDailyRideTrends(days);
+        List<RideTrendPoint> result = new ArrayList<>();
+        for (Object[] row : rows) {
+            result.add(RideTrendPoint.builder()
+                    .day(((java.sql.Date) row[0]).toLocalDate())
+                    .rideCount(((Number) row[1]).longValue())
+                    .revenue(new BigDecimal(row[2].toString()))
+                    .build());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<RegistrationTrendPoint> getRegistrationTrends(int weeks) {
+        List<Object[]> rows = userRepository.findWeeklyRegistrationTrends(weeks);
+        java.util.Map<String, RegistrationTrendPoint> byWeek = new java.util.LinkedHashMap<>();
+        DateTimeFormatter labelFormat = DateTimeFormatter.ofPattern("MMM d");
+
+        for (Object[] row : rows) {
+            LocalDate weekStart = ((java.sql.Timestamp) row[0]).toLocalDateTime().toLocalDate();
+            String role = row[1].toString();
+            long count = ((Number) row[2]).longValue();
+            String label = weekStart.format(labelFormat);
+
+            RegistrationTrendPoint point = byWeek.computeIfAbsent(label, l ->
+                    RegistrationTrendPoint.builder().weekLabel(l).riderCount(0).customerCount(0).build());
+
+            if ("RIDER".equals(role)) {
+                point.setRiderCount(point.getRiderCount() + count);
+            } else if ("CUSTOMER".equals(role)) {
+                point.setCustomerCount(point.getCustomerCount() + count);
+            }
+            // ADMIN registrations intentionally excluded — not meaningful
+            // for a "platform growth" chart.
+        }
+        return new ArrayList<>(byWeek.values());
+    }
+
+    @Transactional(readOnly = true)
+    public List<RiderStatusCount> getRiderStatusCounts() {
+        List<RiderStatusCount> result = new ArrayList<>();
+        for (RiderProfile.VerificationStatus status : RiderProfile.VerificationStatus.values()) {
+            long count = riderProfileRepository.countByVerificationStatus(status);
+            result.add(RiderStatusCount.builder().status(status.name()).count(count).build());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<RiderHotspot> getRiderHotspots() {
+        List<Object[]> rows = riderProfileRepository.findRiderPositionsForHeatmap();
+        List<RiderHotspot> result = new ArrayList<>();
+        for (Object[] row : rows) {
+            UUID riderId = (UUID) row[0];
+            String firstName = (String) row[1];
+            String lastName = (String) row[2];
+            BigDecimal lat = (BigDecimal) row[3];
+            BigDecimal lng = (BigDecimal) row[4];
+            boolean online = (boolean) row[5];
+
+            result.add(RiderHotspot.builder()
+                    .riderId(riderId)
+                    .fullName(firstName + " " + lastName)
+                    .latitude(lat)
+                    .longitude(lng)
+                    .online(online)
+                    .build());
+        }
+        return result;
+    }
+
     // ─── Helpers ───────────────────────────────────────────────────────────
 
     private AdminRiderSummaryResponse toSummary(RiderProfile profile) {
@@ -201,6 +303,8 @@ public class AdminService {
                 .licenseNumber(profile.getLicenseNumber())
                 .verificationStatus(profile.getVerificationStatus())
                 .submittedAt(profile.getCreatedAt())
+                .averageRating(profile.getAverageRating())
+                .totalRides(profile.getTotalRides())
                 .build();
     }
 }

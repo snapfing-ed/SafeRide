@@ -3,6 +3,10 @@ package com.saferide.backend.admin.controller;
 import com.saferide.backend.admin.dto.AdminRiderDetailResponse;
 import com.saferide.backend.admin.dto.AdminRiderSummaryResponse;
 import com.saferide.backend.admin.dto.AdminStatisticsResponse;
+import com.saferide.backend.admin.dto.RegistrationTrendPoint;
+import com.saferide.backend.admin.dto.RiderHotspot;
+import com.saferide.backend.admin.dto.RiderStatusCount;
+import com.saferide.backend.admin.dto.RideTrendPoint;
 import com.saferide.backend.admin.dto.RejectRiderRequest;
 import com.saferide.backend.admin.dto.SuspendRiderRequest;
 import com.saferide.backend.admin.service.AdminService;
@@ -95,7 +99,8 @@ public class AdminController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             Pageable pageable
     ) {
-        Page<RideResponse> response = rideService.getHistory(id, from, to, pageable);
+        UUID riderUserId = adminService.resolveUserIdForRiderProfile(id);
+        Page<RideResponse> response = rideService.getHistory(riderUserId, from, to, pageable);
         return ResponseEntity.ok(ApiResponse.success(response, "Rider ride history retrieved."));
     }
 
@@ -169,6 +174,22 @@ public class AdminController {
                 rideService.getAllActiveRides(), "Active rides retrieved."));
     }
 
+    /**
+     * GET /api/v1/admin/rides?status=&from=&to=&page=&size=
+     * All rides platform-wide, for Trip Report exports. Unscoped -- unlike
+     * /admin/riders/{id}/rides, not tied to a single rider.
+     */
+    @GetMapping("/rides")
+    public ResponseEntity<ApiResponse<Page<RideResponse>>> getAllRidesForAdmin(
+            @RequestParam(required = false) com.saferide.backend.ride.model.Ride.RideStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            Pageable pageable
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                rideService.getAllRidesForAdmin(status, from, to, pageable), "Rides retrieved."));
+    }
+
     // ─── Statistics ────────────────────────────────────────────────────────
 
     /**
@@ -178,6 +199,53 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AdminStatisticsResponse>> getStatistics() {
         return ResponseEntity.ok(ApiResponse.success(
                 adminService.getStatistics(), "Statistics retrieved."));
+    }
+
+
+    // ─── Analytics ─────────────────────────────────────────────────────────
+
+    /**
+     * GET /api/v1/admin/analytics/rides?days=7
+     * Daily ride count + revenue for RideTrendsChart / RevenueTrendsChart.
+     */
+    @GetMapping("/analytics/rides")
+    public ResponseEntity<ApiResponse<List<RideTrendPoint>>> getRideTrends(
+            @RequestParam(defaultValue = "7") int days
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getRideTrends(days), "Ride trends retrieved."));
+    }
+
+    /**
+     * GET /api/v1/admin/analytics/registrations?weeks=4
+     * Weekly rider/customer signups for RegistrationTrendsChart.
+     */
+    @GetMapping("/analytics/registrations")
+    public ResponseEntity<ApiResponse<List<RegistrationTrendPoint>>> getRegistrationTrends(
+            @RequestParam(defaultValue = "4") int weeks
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getRegistrationTrends(weeks), "Registration trends retrieved."));
+    }
+
+    /**
+     * GET /api/v1/admin/analytics/rider-status
+     * Verification status breakdown for RiderStatusChart.
+     */
+    @GetMapping("/analytics/rider-status")
+    public ResponseEntity<ApiResponse<List<RiderStatusCount>>> getRiderStatusCounts() {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getRiderStatusCounts(), "Rider status counts retrieved."));
+    }
+
+    /**
+     * GET /api/v1/admin/analytics/hotspots
+     * Real rider positions (last known lat/lng) for RiderHotspotHeatmap.
+     */
+    @GetMapping("/analytics/hotspots")
+    public ResponseEntity<ApiResponse<List<RiderHotspot>>> getRiderHotspots() {
+        return ResponseEntity.ok(ApiResponse.success(
+                adminService.getRiderHotspots(), "Rider hotspots retrieved."));
     }
 
     // ─── Helper ───────────────────────────────────────────────────────────

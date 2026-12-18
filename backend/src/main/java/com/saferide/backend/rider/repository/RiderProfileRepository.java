@@ -66,4 +66,25 @@ public interface RiderProfileRepository extends JpaRepository<RiderProfile, UUID
             @Param("lng") double lng,
             @Param("radiusKm") double radiusKm
     );
+
+    /**
+     * All riders with a cached last-known position, for the admin
+     * hotspot heatmap. Unlike findNearbyOnlineRiders, this is not
+     * distance-bounded or online-only -- the heatmap should show every
+     * rider who has ever reported a position, so admins can see coverage
+     * gaps as well as current activity.
+     */
+    @Query(value = """
+            SELECT rp.id AS rider_id,
+                   u.first_name AS first_name,
+                   u.last_name AS last_name,
+                   rp.last_known_latitude AS latitude,
+                   rp.last_known_longitude AS longitude,
+                   rp.is_online AS online
+            FROM rider_profiles rp
+            JOIN users u ON u.id = rp.user_id
+            WHERE rp.last_known_latitude IS NOT NULL
+              AND rp.last_known_longitude IS NOT NULL
+            """, nativeQuery = true)
+    List<Object[]> findRiderPositionsForHeatmap();
 }
