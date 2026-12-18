@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Form, Input, Button, Checkbox, Card, Typography, Alert } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../core/api/apiClient';
@@ -49,7 +49,11 @@ export function LoginPage() {
       loginSuccess(auth.accessToken, auth.refreshToken, auth.user, values.rememberMe);
       navigate('/', { replace: true });
     } catch (err: any) {
-      const message = err?.response?.data?.message ?? 'Login failed. Check your credentials.';
+      // ApiKeyFilter returns `error`, while controller exceptions are wrapped
+      // with `message`; surface either response shape to the admin.
+      const message = err?.response?.data?.error
+        ?? err?.response?.data?.message
+        ?? 'Login failed. Check your credentials and API configuration.';
       setError(message);
     } finally {
       setLoading(false);
@@ -63,7 +67,7 @@ export function LoginPage() {
           SafeRide Admin
         </Typography.Title>
 
-        {error && <Alert type="error" message={error} style={{ marginBottom: 16 }} showIcon />}
+        {error && <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon />}
 
         <Form layout="vertical" onFinish={onFinish} initialValues={{ rememberMe: false }}>
           <Form.Item

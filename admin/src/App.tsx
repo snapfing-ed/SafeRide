@@ -1,4 +1,7 @@
-import { AppRouter } from './core/routing/router';
+﻿import { RouterProvider } from 'react-router-dom';
+import { router } from './core/routing/router';
+
 export default function App() {
-  return <AppRouter />;
+  return <RouterProvider router={router} />;
 }
+
