@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   Card,
   Descriptions,
@@ -77,7 +77,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
       }}
       bodyStyle={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 0 }}
     >
-      {/* ───── Hero (avatar + name + status) ───── */}
+      {/* â”€â”€â”€â”€â”€ Hero (avatar + name + status) â”€â”€â”€â”€â”€ */}
       <div
         style={{
           padding: 24,
@@ -107,7 +107,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         </div>
       </div>
 
-      {/* ───── Personal Information ───── */}
+      {/* â”€â”€â”€â”€â”€ Personal Information â”€â”€â”€â”€â”€ */}
       <div style={{ padding: 16, borderBottom: '1px solid #e0e3e5' }}>
         <h4 style={{ marginBottom: 12, fontSize: 14, fontWeight: 600 }}>Personal Information</h4>
         <Descriptions column={1} size="small" colon={false}>
@@ -122,7 +122,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         </Descriptions>
       </div>
 
-      {/* ───── Documents ───── */}
+      {/* â”€â”€â”€â”€â”€ Documents â”€â”€â”€â”€â”€ */}
       <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
         <h4
           style={{
@@ -156,7 +156,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         )}
       </div>
 
-      {/* ───── Actions (only for PENDING) ───── */}
+      {/* â”€â”€â”€â”€â”€ Actions (only for PENDING) â”€â”€â”€â”€â”€ */}
       {rider.verificationStatus === 'PENDING' && (
         <div
           style={{

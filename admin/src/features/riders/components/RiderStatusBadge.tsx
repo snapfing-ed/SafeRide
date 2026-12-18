@@ -1,4 +1,4 @@
-import { Tag } from 'antd';
+﻿import { Tag } from 'antd';
 import type { VerificationStatus } from '../types';
 
 const STATUS_CONFIG: Record<VerificationStatus, { color: string; label: string }> = {
@@ -12,3 +12,4 @@ export function RiderStatusBadge({ status }: { status: VerificationStatus }) {
   const config = STATUS_CONFIG[status];
   return <Tag color={config.color}>{config.label}</Tag>;
 }
+

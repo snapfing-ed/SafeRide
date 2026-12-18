@@ -1,8 +1,8 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Drawer, Space, Button, message, Popconfirm, Tabs, Spin, Avatar } from 'antd';
 import { StopOutlined, CheckCircleOutlined, UserOutlined } from '@ant-design/icons';
 import type { AdminRiderDetail } from '../types';
-import { fetchRiderDetail, suspendRider, activateRider, fetchDocumentBlobUrl } from '../ridersApi';
+import { fetchRiderDetail, suspendRider, activateRider, approveRider, fetchDocumentBlobUrl } from '../ridersApi';
 import { RiderStatusBadge } from './RiderStatusBadge';
 import { RiderProfileTab } from './RiderProfileTab';
 import { RiderDocumentsTab } from './RiderDocumentsTab';
@@ -82,6 +82,26 @@ export function RiderDetailDrawer({ riderId, onClose, onActionComplete }: Props)
     }
   };
 
+  // Rejected riders may resubmit or be manually cleared by an admin who
+  // has re-checked their documents outside the normal pending queue --
+  // e.g. after a phone call confirming the rejection was a mistake.
+  // Reuses the same approveRider() call PendingRidersPage uses.
+  const handleApprove = async () => {
+    if (!rider) return;
+    setActionLoading(true);
+    try {
+      await approveRider(rider.riderId);
+      message.success('Rider approved.');
+      const refreshed = await fetchRiderDetail(rider.riderId);
+      setRider(refreshed);
+      onActionComplete();
+    } catch {
+      message.error('Failed to approve rider.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <Drawer
       open={!!riderId}
@@ -115,11 +135,17 @@ export function RiderDetailDrawer({ riderId, onClose, onActionComplete }: Props)
                   Activate Rider
                 </Button>
               </Popconfirm>
+            ) : rider.verificationStatus === 'APPROVED' ? (
+              <Button danger icon={<StopOutlined />} onClick={() => setSuspendModalOpen(true)}>
+                Suspend Rider
+              </Button>
             ) : (
-              rider.verificationStatus === 'APPROVED' && (
-                <Button danger icon={<StopOutlined />} onClick={() => setSuspendModalOpen(true)}>
-                  Suspend Rider
-                </Button>
+              rider.verificationStatus === 'REJECTED' && (
+                <Popconfirm title="Approve this rider despite the earlier rejection?" onConfirm={handleApprove} okText="Approve">
+                  <Button type="primary" icon={<CheckCircleOutlined />} loading={actionLoading}>
+                    Approve Rider
+                  </Button>
+                </Popconfirm>
               )
             )}
           </Space>
@@ -144,3 +170,5 @@ export function RiderDetailDrawer({ riderId, onClose, onActionComplete }: Props)
     </Drawer>
   );
 }
+
+

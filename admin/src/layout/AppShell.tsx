@@ -15,7 +15,7 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../core/auth/authStore';
-import { useThemeStore } from '../core/theme/themeStore'; 
+import { useThemeStore } from '../core/theme/ThemeStore'; 
 
 const { Header, Sider, Content } = Layout;
 
@@ -179,3 +179,4 @@ export function AppShell() {
     </Layout>
   );
 }
+

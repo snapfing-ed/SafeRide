@@ -1,4 +1,4 @@
-import { Modal, Form, Select, Input } from 'antd';
+﻿import { Modal, Form, Select, Input } from 'antd';
 
 interface Props {
   open: boolean;
@@ -56,3 +56,4 @@ export function SuspendReasonModal({ open, riderName, onCancel, onConfirm, confi
     </Modal>
   );
 }
+

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Spin, Alert } from 'antd';
 import { fetchDocumentBlobUrl } from '../ridersApi';
 
@@ -28,3 +28,4 @@ export function AuthenticatedImage({ fileUrl, alt }: { fileUrl: string; alt: str
 
   return <img src={blobUrl} alt={alt} style={{ width: '100%', borderRadius: 8, objectFit: 'cover' }} />;
 }
+

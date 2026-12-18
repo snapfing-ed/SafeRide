@@ -1,4 +1,4 @@
-import { Card, Row, Col, Empty } from 'antd';
+﻿import { Card, Row, Col, Empty } from 'antd';
 import type { DocumentSummary } from '../types';
 import { AuthenticatedImage } from './AuthenticatedImage';
 
@@ -23,3 +23,4 @@ export function RiderDocumentsTab({ documents }: { documents: DocumentSummary[] 
     </Row>
   );
 }
+

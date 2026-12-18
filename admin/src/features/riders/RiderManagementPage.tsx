@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import { Table, Typography, Input, Select, Space, Button } from 'antd';
 import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import type { AdminRiderSummary, VerificationStatus } from './types';
@@ -37,7 +37,7 @@ export function RiderManagementPage() {
     loadList();
   }, [loadList]);
 
-  // Client-side search filter over the current page's results � the backend
+  // Client-side search filter over the current page's results ï¿½ the backend
   // doesn't expose a name/license search param yet, so this is a lightweight
   // narrowing of what's already loaded rather than a true server-side search.
   const visibleRiders = riders.filter((r) => {
@@ -138,4 +138,7 @@ export function RiderManagementPage() {
     </div>
   );
 }
+
+
+
 

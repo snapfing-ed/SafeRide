@@ -94,3 +94,4 @@ export function RiderRideHistoryTab({ riderId }: { riderId: string }) {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+﻿import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { AppShell } from '../../layout/AppShell';
@@ -6,25 +6,26 @@ import { DashboardHome } from '../../features/dashboard/DashboardHome';
 import { PendingRidersPage } from '../../features/riders/PendingRidersPage';
 import { RiderManagementPage } from '../../features/riders/RiderManagementPage';
 import { ActiveRidesPage } from '../../features/rides/ActiveRidesPage';
-import { ComingSoonPage } from '../../features/shared/ComingSoonPage';
+import { AnalyticsPage } from '../../features/analytics/AnalyticsPage';
+import { ReportsPage } from '../../features/reports/ReportsPage';
+import { IncidentManagementPage } from '../../features/incidents/IncidentManagementPage';
 
-const router = createBrowserRouter([
+export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
-    element: <ProtectedRoute />,
+    element: (
+      <ProtectedRoute>
+        <AppShell />
+      </ProtectedRoute>
+    ),
     children: [
-      {
-        element: <AppShell />,
-        children: [
-          { path: '/', element: <DashboardHome /> },
-          { path: '/riders/pending', element: <PendingRidersPage /> },
-          { path: '/riders', element: <RiderManagementPage /> },
-          { path: '/rides/active', element: <ActiveRidesPage /> },
-          { path: '/analytics', element: <ComingSoonPage title="Analytics" /> },
-          { path: '/reports', element: <ComingSoonPage title="Reports" /> },
-          { path: '/incidents', element: <ComingSoonPage title="Incident Management" /> },
-        ],
-      },
+      { path: '/', element: <DashboardHome /> },
+      { path: '/riders/pending', element: <PendingRidersPage /> },
+      { path: '/riders', element: <RiderManagementPage /> },
+      { path: '/rides/active', element: <ActiveRidesPage /> },
+      { path: '/analytics', element: <AnalyticsPage /> },
+      { path: '/reports', element: <ReportsPage /> },
+      { path: '/incidents', element: <IncidentManagementPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

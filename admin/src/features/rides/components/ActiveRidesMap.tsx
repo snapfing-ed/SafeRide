@@ -48,3 +48,4 @@ export function ActiveRidesMap({ rides }: { rides: ActiveRide[] }) {
     </MapContainer>
   );
 }
+

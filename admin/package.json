@@ -14,11 +14,14 @@
     "@stomp/stompjs": "^7.3.0",
     "antd": "^6.6.1",
     "axios": "^1.19.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "leaflet": "^1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.2",
+    "recharts": "^3.10.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

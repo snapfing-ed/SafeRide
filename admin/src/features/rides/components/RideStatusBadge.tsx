@@ -14,3 +14,4 @@ export function RideStatusBadge({ status }: { status: RideStatus }) {
   const config = STATUS_CONFIG[status];
   return <Tag color={config.color}>{config.label}</Tag>;
 }
+

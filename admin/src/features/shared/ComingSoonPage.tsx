@@ -1,4 +1,4 @@
-import { Result } from 'antd';
+﻿import { Result } from 'antd';
 import { ToolOutlined } from '@ant-design/icons';
 
 export function ComingSoonPage({ title }: { title: string }) {
@@ -10,3 +10,4 @@ export function ComingSoonPage({ title }: { title: string }) {
     />
   );
 }
+

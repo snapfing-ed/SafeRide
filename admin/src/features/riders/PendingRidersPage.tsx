@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Table, Row, Col, Typography, Tag } from 'antd';
+import { Table, Row, Col, Typography } from 'antd';
+import type { TableProps } from 'antd';
 import type { AdminRiderSummary, AdminRiderDetail } from './types';
 import { fetchPendingRiders, fetchRiderDetail } from './ridersApi';
 import { RiderStatusBadge } from './components/RiderStatusBadge';
@@ -43,12 +44,12 @@ export function PendingRidersPage() {
     setDetail(null);
   };
 
-  const columns = [
+  const columns: TableProps<AdminRiderSummary>['columns'] = [
     {
       title: 'Name',
       dataIndex: 'fullName',
       key: 'fullName',
-      render: (name: string, record: AdminRiderSummary) => (
+      render: (name: string) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
             style={{
@@ -130,3 +131,4 @@ export function PendingRidersPage() {
     </div>
   );
 }
+

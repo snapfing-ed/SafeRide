@@ -1,4 +1,4 @@
-﻿export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 export interface AdminRiderSummary {
   riderId: string;
@@ -7,6 +7,8 @@ export interface AdminRiderSummary {
   licenseNumber: string;
   verificationStatus: VerificationStatus;
   submittedAt: string;
+  averageRating: number;
+  totalRides: number;
 }
 
 export interface DocumentSummary {
@@ -56,3 +58,4 @@ export interface Page<T> {
   number: number;
   size: number;
 }
+

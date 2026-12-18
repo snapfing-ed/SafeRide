@@ -1,8 +1,8 @@
-import { StrictMode } from 'react';
+﻿import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfigProvider, theme as antdTheme } from 'antd';
 import App from './App';
-import { useThemeStore } from './core/theme/themeStore';
+import { useThemeStore } from './core/theme/ThemeStore';
 
 function Root() {
   const isDark = useThemeStore((s) => s.isDark);
@@ -12,7 +12,7 @@ function Root() {
       theme={{
         algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {
-          // Brand colors – same in both modes
+          // Brand colors â€“ same in both modes
           colorPrimary: '#0D7C4B',
           colorSuccess: '#0D7C4B',
           colorInfo: '#0D7C4B',
@@ -78,3 +78,5 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>
 );
+
+

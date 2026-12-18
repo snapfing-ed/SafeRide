@@ -1,4 +1,4 @@
-import { Modal, Form, Input } from 'antd';
+﻿import { Modal, Form, Input } from 'antd';
 
 interface Props {
   open: boolean;
@@ -39,3 +39,4 @@ export function RejectReasonModal({ open, onCancel, onConfirm, confirmLoading }:
     </Modal>
   );
 }
+

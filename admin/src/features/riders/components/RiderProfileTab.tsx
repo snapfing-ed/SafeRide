@@ -43,3 +43,4 @@ export function RiderProfileTab({ rider }: { rider: AdminRiderDetail }) {
     </div>
   );
 }
+
