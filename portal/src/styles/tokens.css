@@ -1,0 +1,33 @@
+/* Single source of truth for web branding. Values taken from mobile/lib/core/theme/app_theme.dart. */
+:root {
+  --color-primary: #006139;
+  --color-primary-contrast: #ffffff;
+  --color-primary-container: #0d7c4b;
+  --color-on-primary-container: #b6ffce;
+  --color-bg: #f8f9ff;
+  --color-surface: #ffffff;
+  --color-surface-low: #eff4ff;
+  --color-text: #0b1c30;
+  --color-text-muted: #3f4941;
+  --color-outline: #6e7a70;
+  --color-border: #becabe;
+  --color-danger: #ba1a1a;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --shadow-card: 0 6px 24px rgba(11, 28, 48, 0.08);
+  --container: 1120px;
+}
