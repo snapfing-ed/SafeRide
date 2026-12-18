@@ -27,7 +27,7 @@ export function RiderStatusChart() {
   const hasData = chartData.some((d) => d.value > 0);
 
   return (
-    <Card title="Rider Status Distribution" size="small" style={{ borderRadius: 8, border: '1px solid #e0e3e5' }}>
+    <Card title="Rider Status Distribution" size="small" style={{ borderRadius: 8 }}>
       {loading ? (
         <Skeleton active paragraph={{ rows: 4 }} />
       ) : error ? (

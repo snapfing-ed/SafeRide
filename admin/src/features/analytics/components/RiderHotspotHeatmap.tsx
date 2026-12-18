@@ -38,7 +38,7 @@ export function RiderHotspotHeatmap() {
     <Card
       title="Rider Locations"
       size="small"
-      style={{ borderRadius: 8, border: '1px solid #e0e3e5' }}
+      style={{ borderRadius: 8 }}
     >
       {loading ? (
         <Skeleton active paragraph={{ rows: 6 }} />

@@ -240,7 +240,7 @@ export function IncidentManagementPage() {
         <Typography.Text type="secondary">Investigate and resolve safety incidents.</Typography.Text>
       </div>
 
-      <Card style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+      <Card style={{ borderRadius: 16 }}>
         <Space wrap size={12} style={{ marginBottom: 16 }}>
           <Select
             allowClear
@@ -405,4 +405,5 @@ export function IncidentManagementPage() {
     </Space>
   );
 }
+
 

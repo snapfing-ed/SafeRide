@@ -13,7 +13,7 @@ export function QuickActionBar() {
   ];
 
   return (
-    <Card title="Quick Actions" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+    <Card title="Quick Actions" variant="outlined" style={{ borderRadius: 12 }}>
       <Space wrap size={8}>
         {actions.map((action) => (
           <Button key={action.label} type={action.type} danger={action.danger} icon={action.icon} onClick={() => navigate(action.path)} style={{ borderRadius: 8 }}>

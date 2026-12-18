@@ -12,7 +12,7 @@ export function CurrentLoadIndicator({ activeRides, onlineRiders, threshold = 50
   const isHigh = activeRides > threshold * 0.8;
 
   return (
-    <Card title="Current Load" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5', height: '100%' }}>
+    <Card title="Current Load" variant="outlined" style={{ borderRadius: 12, height: '100%' }}>
       <Space orientation="vertical" size={8} style={{ width: '100%' }}>
         <Statistic title="Active Rides" value={activeRides} prefix={<CarOutlined />} styles={{ content: { fontSize: 24, fontWeight: 700 } }} />
         <Progress percent={percent} strokeColor={isHigh ? '#D97706' : '#0D7C4B'} railColor="#e0e3e5" format={(p) => `${p}% capacity`} />

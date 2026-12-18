@@ -21,7 +21,7 @@ export function RevenueTrendsChart({ days = 30 }: { days?: number }) {
   }, [days]);
 
   return (
-    <Card title={`Revenue Trends (K, ${days}d)`} size="small" style={{ borderRadius: 8, border: '1px solid #e0e3e5' }}>
+    <Card title={`Revenue Trends (K, ${days}d)`} size="small" style={{ borderRadius: 8 }}>
       {loading ? (
         <Skeleton active paragraph={{ rows: 4 }} />
       ) : error ? (
@@ -29,7 +29,7 @@ export function RevenueTrendsChart({ days = 30 }: { days?: number }) {
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e0e3e5" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
             <XAxis dataKey="day" fontSize={12} />
             <YAxis fontSize={12} />
             <Tooltip />

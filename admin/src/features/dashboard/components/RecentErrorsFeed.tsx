@@ -2,7 +2,7 @@
 
 export function RecentErrorsFeed() {
   return (
-    <Card title="Recent Errors" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5', height: '100%' }}>
+    <Card title="Recent Errors" variant="outlined" style={{ borderRadius: 12, height: '100%' }}>
       <Alert
         type="info"
         title="Error/audit logging is not built yet."

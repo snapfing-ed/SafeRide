@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import {
   Row, Col, Card, Statistic, Alert, Skeleton, Space, Typography,
-  List, Tag, Button, Avatar, Badge,
+  List, Tag, Button, Avatar, Badge, theme as antdTheme,
 } from 'antd';
 import {
   CheckCircleOutlined, ClockCircleOutlined, TeamOutlined,
@@ -10,6 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../core/api/apiClient';
 import type { ApiResponse } from '../../core/api/apiClient';
+import { SAFERIDE_COLORS } from '../../core/theme/safeRideTheme';
 import { fetchPendingRiders } from '../riders/ridersApi';
 import type { AdminRiderSummary } from '../riders/types';
 import { fetchActiveRides } from '../rides/ridesApi';
@@ -33,6 +34,7 @@ interface AdminStatistics {
 
 export function DashboardHome() {
   const navigate = useNavigate();
+  const { token } = antdTheme.useToken();
   const [stats, setStats] = useState<AdminStatistics | null>(null);
   const [pendingRiders, setPendingRiders] = useState<AdminRiderSummary[]>([]);
   const [activeRides, setActiveRides] = useState<ActiveRide[]>([]);
@@ -66,11 +68,11 @@ export function DashboardHome() {
   if (error) return <Alert type="error" message={error} showIcon style={{ marginTop: 32 }} />;
 
   const statCards = [
-    { title: 'Total Riders', value: stats?.totalRiders ?? 0, icon: <TeamOutlined />, color: '#0D7C4B', path: '/riders' },
-    { title: 'Total Customers', value: stats?.totalCustomers ?? 0, icon: <UserOutlined />, color: '#1E293B', path: '/' },
-    { title: 'Pending Verification', value: stats?.pendingVerification ?? 0, icon: <ClockCircleOutlined />, color: '#D97706', path: '/riders/pending' },
-    { title: 'Approved Riders', value: stats?.approvedRiders ?? 0, icon: <CheckCircleOutlined />, color: '#0D7C4B', path: '/riders?status=APPROVED' },
-    { title: 'Online Now', value: stats?.onlineRiders ?? 0, icon: <Badge status="processing" />, color: '#0D7C4B', path: '/rides/active' },
+    { title: 'Total Riders', value: stats?.totalRiders ?? 0, icon: <TeamOutlined />, color: SAFERIDE_COLORS.primary, path: '/riders' },
+    { title: 'Total Customers', value: stats?.totalCustomers ?? 0, icon: <UserOutlined />, color: token.colorText, path: '/' },
+    { title: 'Pending Verification', value: stats?.pendingVerification ?? 0, icon: <ClockCircleOutlined />, color: SAFERIDE_COLORS.warning, path: '/riders/pending' },
+    { title: 'Approved Riders', value: stats?.approvedRiders ?? 0, icon: <CheckCircleOutlined />, color: SAFERIDE_COLORS.primaryContainer, path: '/riders?status=APPROVED' },
+    { title: 'Online Now', value: stats?.onlineRiders ?? 0, icon: <Badge status="processing" />, color: SAFERIDE_COLORS.primaryContainer, path: '/rides/active' },
   ];
 
   return (
@@ -78,7 +80,7 @@ export function DashboardHome() {
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <div>
           <Typography.Title level={3} style={{ marginBottom: 4 }}>Dashboard</Typography.Title>
-          <Typography.Text type="secondary">Platform health and real‑time activity overview.</Typography.Text>
+          <Typography.Text type="secondary">Platform health and real-time activity overview.</Typography.Text>
         </div>
 
         <QuickActionBar />
@@ -95,7 +97,7 @@ export function DashboardHome() {
           <Row gutter={[16, 16]}>
             {statCards.map((card) => (
               <Col xs={24} sm={12} md={8} lg={4} key={card.title}>
-                <Card hoverable onClick={() => navigate(card.path)} style={{ borderRadius: 12, border: '1px solid #e0e3e5' }} styles={{ body: { padding: 16 } }}>
+                <Card hoverable onClick={() => navigate(card.path)} style={{ borderRadius: 16 }} styles={{ body: { padding: 16 } }}>
                   <Space orientation="vertical" size={4} style={{ width: '100%' }}>
                     <Space align="center" size={8}>
                       <span style={{ color: card.color, fontSize: 20 }}>{card.icon}</span>
@@ -119,16 +121,21 @@ export function DashboardHome() {
 
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={12}>
-            <Card title="Recent Pending Riders" extra={<Button type="link" onClick={() => navigate('/riders/pending')}>View all</Button>} style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+            <Card title="Recent Pending Riders" extra={<Button type="link" onClick={() => navigate('/riders/pending')}>View all</Button>} style={{ borderRadius: 16 }}>
               {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : pendingRiders.length === 0 ? <Typography.Text type="secondary">No pending riders.</Typography.Text> : (
                 <List
                   dataSource={pendingRiders}
                   renderItem={(rider) => (
                     <List.Item key={rider.riderId} style={{ cursor: 'pointer' }} onClick={() => navigate(`/riders/pending?selected=${rider.riderId}`)}>
                       <List.Item.Meta
-                        avatar={<Avatar style={{ backgroundColor: '#0D7C4B' }}>{rider.fullName[0]}</Avatar>}
+                        avatar={<Avatar style={{ backgroundColor: SAFERIDE_COLORS.primaryContainer }}>{rider.fullName[0]}</Avatar>}
                         title={rider.fullName}
-                        description={<Space orientation="vertical" size={0}><span style={{ fontSize: 12 }}>{rider.email}</span><span style={{ fontSize: 12, color: '#8c8c8c' }}>{new Date(rider.submittedAt).toLocaleDateString()}</span></Space>}
+                        description={
+                          <Space orientation="vertical" size={0}>
+                            <span style={{ fontSize: 12 }}>{rider.email}</span>
+                            <span style={{ fontSize: 12, color: token.colorTextTertiary }}>{new Date(rider.submittedAt).toLocaleDateString()}</span>
+                          </Space>
+                        }
                       />
                       <Tag color="gold">Pending</Tag>
                     </List.Item>
@@ -138,16 +145,21 @@ export function DashboardHome() {
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card title="Active Rides Now" extra={<Button type="link" onClick={() => navigate('/rides/active')}>View all</Button>} style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+            <Card title="Active Rides Now" extra={<Button type="link" onClick={() => navigate('/rides/active')}>View all</Button>} style={{ borderRadius: 16 }}>
               {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : activeRides.length === 0 ? <Typography.Text type="secondary">No active rides.</Typography.Text> : (
                 <List
                   dataSource={activeRides}
                   renderItem={(ride) => (
                     <List.Item key={ride.id}>
                       <List.Item.Meta
-                        avatar={<Avatar icon={<CarOutlined />} style={{ backgroundColor: '#1E293B' }} />}
+                        avatar={<Avatar icon={<CarOutlined />} style={{ backgroundColor: SAFERIDE_COLORS.siderBg }} />}
                         title={ride.customerName}
-                        description={<Space orientation="vertical" size={0}><span style={{ fontSize: 12 }}><EnvironmentOutlined style={{ marginRight: 4 }} />{ride.pickupAddress ?? 'Unknown pickup'}</span><span style={{ fontSize: 12, color: '#8c8c8c' }}>{new Date(ride.createdAt).toLocaleTimeString()}</span></Space>}
+                        description={
+                          <Space orientation="vertical" size={0}>
+                            <span style={{ fontSize: 12 }}><EnvironmentOutlined style={{ marginRight: 4 }} />{ride.pickupAddress ?? 'Unknown pickup'}</span>
+                            <span style={{ fontSize: 12, color: token.colorTextTertiary }}>{new Date(ride.createdAt).toLocaleTimeString()}</span>
+                          </Space>
+                        }
                       />
                       <Tag color="blue">{ride.status}</Tag>
                     </List.Item>
@@ -171,7 +183,3 @@ export function DashboardHome() {
     </div>
   );
 }
-
-
-
-

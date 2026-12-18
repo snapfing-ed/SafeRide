@@ -205,7 +205,7 @@ export function ReportsPage() {
         </Typography.Text>
       </div>
 
-      <Card style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+      <Card style={{ borderRadius: 16 }}>
         <Tabs
           defaultActiveKey="trips"
           items={[
@@ -218,5 +218,6 @@ export function ReportsPage() {
     </Space>
   );
 }
+
 
 

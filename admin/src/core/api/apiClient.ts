@@ -1,10 +1,9 @@
-import axios, { AxiosError } from 'axios';
+﻿import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../auth/authStore';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 const API_KEY = import.meta.env.VITE_API_KEY; // same key as saferide.mobile.api-key
-console.log('API_KEY loaded:', API_KEY); // temporary debug line
 
 export const apiClient = axios.create({
   baseURL: `${BASE_URL}/api/v1`,
@@ -57,8 +56,12 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retried?: boolean };
+    const requestUrl = originalRequest?.url ?? '';
+    const isAuthRequest = /^\/auth\/(login|register|refresh)(?:\?|$)/.test(requestUrl);
 
-    if (error.response?.status === 401 && !originalRequest._retried) {
+    // Login failures are about the submitted credentials or app API key. A
+    // stale persisted refresh token must not trigger another auth request.
+    if (error.response?.status === 401 && !isAuthRequest && !originalRequest._retried) {
       originalRequest._retried = true;
 
       if (!refreshPromise) {

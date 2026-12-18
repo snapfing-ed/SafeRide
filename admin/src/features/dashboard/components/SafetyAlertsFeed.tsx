@@ -27,7 +27,7 @@ export function SafetyAlertsFeed() {
     <Card
       title="Safety Alerts"
       variant="outlined"
-      style={{ borderRadius: 12, border: '1px solid #e0e3e5', height: '100%' }}
+      style={{ borderRadius: 12, height: '100%' }}
     >
       {loading ? (
         <Skeleton active paragraph={{ rows: 3 }} />

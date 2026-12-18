@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Table, Row, Col, Typography } from 'antd';
+﻿import { useEffect, useState, useCallback } from 'react';
+import { Table, Row, Col, Typography, theme as antdTheme } from 'antd';
 import type { TableProps } from 'antd';
 import type { AdminRiderSummary, AdminRiderDetail } from './types';
 import { fetchPendingRiders, fetchRiderDetail } from './ridersApi';
@@ -7,6 +7,7 @@ import { RiderStatusBadge } from './components/RiderStatusBadge';
 import { RiderDetailPanel } from './components/RiderDetailPanel';
 
 export function PendingRidersPage() {
+  const { token } = antdTheme.useToken();
   const [riders, setRiders] = useState<AdminRiderSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -56,13 +57,13 @@ export function PendingRidersPage() {
               width: 32,
               height: 32,
               borderRadius: 8,
-              backgroundColor: '#e0e3e5',
+              backgroundColor: token.colorFillAlter,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 600,
               fontSize: 12,
-              color: '#3f4941',
+              color: token.colorTextSecondary,
             }}
           >
             {(name?.split(' ').map((w) => w[0]).join('') ?? 'U').slice(0, 2).toUpperCase()}
@@ -108,7 +109,7 @@ export function PendingRidersPage() {
               onClick: () => loadDetail(record.riderId),
               style: {
                 cursor: 'pointer',
-                background: record.riderId === selectedId ? '#f2f4f6' : undefined,
+                background: record.riderId === selectedId ? token.colorFillAlter : undefined,
               },
             })}
             pagination={{
@@ -131,4 +132,3 @@ export function PendingRidersPage() {
     </div>
   );
 }
-

@@ -35,7 +35,7 @@ export function AnalyticsPage() {
         </Typography.Text>
       </div>
 
-      <Card style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+      <Card style={{ borderRadius: 16 }}>
         <Space wrap size={12} style={{ marginBottom: 16 }}>
           <Select
             value={dateRange}
@@ -82,3 +82,4 @@ export function AnalyticsPage() {
     </Space>
   );
 }
+

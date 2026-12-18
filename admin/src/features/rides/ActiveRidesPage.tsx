@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, useCallback, useRef } from 'react';
-import { Typography, Row, Col, Card, List, Empty, Spin, Tag } from 'antd';
+import { Typography, Row, Col, Card, List, Empty, Spin, Tag, theme as antdTheme } from 'antd';
 import type { ActiveRide } from './types';
 import { fetchActiveRides } from './ridesApi';
 import { subscribeToTopic } from '../../core/api/stompClient';
@@ -8,6 +8,7 @@ import { EmergencyAlertsPlaceholder } from './components/EmergencyAlertsPlacehol
 import { ActiveRidesMap } from './components/ActiveRidesMap';
 
 export function ActiveRidesPage() {
+  const { token } = antdTheme.useToken();
   const [rides, setRides] = useState<ActiveRide[]>([]);
   const [loading, setLoading] = useState(true);
   const unsubscribersRef = useRef<Map<string, () => void>>(new Map());
@@ -21,21 +22,14 @@ export function ActiveRidesPage() {
 
   useEffect(() => {
     loadRides();
-    // Poll as a fallback in addition to live STOMP updates, in case a
-    // subscription is missed or a ride transitions while unsubscribed.
     const interval = setInterval(loadRides, 30000);
     return () => clearInterval(interval);
   }, [loadRides]);
 
-  // Subscribe to /topic/rides/{id}/status for every currently-active ride.
-  // When a ride's status changes to something no longer "active"
-  // (COMPLETED/CANCELLED/EXPIRED), remove it from the list live rather than
-  // waiting for the next poll.
   useEffect(() => {
     const currentIds = new Set(rides.map((r) => r.id));
     const subscribed = unsubscribersRef.current;
 
-    // Subscribe to any new ride not already subscribed.
     rides.forEach((ride) => {
       if (subscribed.has(ride.id)) return;
       const unsubscribe = subscribeToTopic(`/topic/rides/${ride.id}/status`, (body) => {
@@ -50,7 +44,6 @@ export function ActiveRidesPage() {
       subscribed.set(ride.id, unsubscribe);
     });
 
-    // Unsubscribe from rides no longer in the list.
     subscribed.forEach((unsubscribe, id) => {
       if (!currentIds.has(id)) {
         unsubscribe();
@@ -82,7 +75,7 @@ export function ActiveRidesPage() {
 
       <Row gutter={16}>
         <Col span={16}>
-          <Card style={{ height: 600 }} bodyStyle={{ height: '100%', padding: 8 }}>
+          <Card style={{ height: 600, borderRadius: 16 }} styles={{ body: { height: '100%', padding: 8 } }}>
             {loading ? (
               <Spin style={{ display: 'block', margin: '200px auto' }} />
             ) : (
@@ -91,7 +84,7 @@ export function ActiveRidesPage() {
           </Card>
         </Col>
         <Col span={8}>
-          <Card title="Active Rides" style={{ height: 600, overflowY: 'auto' }} loading={loading}>
+          <Card title="Active Rides" style={{ height: 600, overflowY: 'auto', borderRadius: 16 }} loading={loading}>
             {rides.length === 0 ? (
               <Empty description="No active rides" />
             ) : (
@@ -104,13 +97,13 @@ export function ActiveRidesPage() {
                         <span style={{ fontWeight: 600 }}>{ride.id.slice(0, 8)}</span>
                         <RideStatusBadge status={ride.status} />
                       </div>
-                      <div style={{ fontSize: 13, color: '#595959' }}>
+                      <div style={{ fontSize: 13, color: token.colorTextSecondary }}>
                         Rider: {ride.riderName ?? 'Unassigned'}
                       </div>
-                      <div style={{ fontSize: 13, color: '#595959' }}>
+                      <div style={{ fontSize: 13, color: token.colorTextSecondary }}>
                         Customer: {ride.customerName}
                       </div>
-                      <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+                      <div style={{ fontSize: 12, color: token.colorTextTertiary, marginTop: 4 }}>
                         {ride.pickupAddress ?? 'Unknown pickup'}
                       </div>
                     </div>
@@ -124,6 +117,3 @@ export function ActiveRidesPage() {
     </div>
   );
 }
-
-
-

@@ -10,6 +10,7 @@ import {
   Row,
   Col,
   Avatar,
+  theme as antdTheme,
 } from 'antd';
 import { CheckOutlined, StopOutlined, UserOutlined } from '@ant-design/icons';
 import type { AdminRiderDetail } from '../types';
@@ -17,6 +18,7 @@ import { RiderStatusBadge } from './RiderStatusBadge';
 import { AuthenticatedImage } from './AuthenticatedImage';
 import { RejectReasonModal } from './RejectReasonModal';
 import { approveRider, rejectRider } from '../ridersApi';
+import { SAFERIDE_COLORS } from '../../../core/theme/safeRideTheme';
 
 interface Props {
   rider: AdminRiderDetail | null;
@@ -25,17 +27,18 @@ interface Props {
 }
 
 export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
+  const { token } = antdTheme.useToken();
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   if (!rider && !loading) {
     return (
-      <Card style={{ height: '100%', borderRadius: 12, border: '1px solid #e0e3e5' }}>
+      <Card style={{ height: '100%', borderRadius: 16 }}>
         <Empty description="Select a rider to review" style={{ marginTop: 60 }} />
       </Card>
     );
   }
-  if (!rider) return <Card loading style={{ height: '100%', borderRadius: 12 }} />;
+  if (!rider) return <Card loading style={{ height: '100%', borderRadius: 16 }} />;
 
   const handleApprove = async () => {
     setActionLoading(true);
@@ -68,37 +71,36 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
     <Card
       style={{
         height: '100%',
-        borderRadius: 12,
-        border: '1px solid #e0e3e5',
+        borderRadius: 16,
         boxShadow: '0 10px 15px -3px rgba(0,0,0,0.02)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
       }}
-      bodyStyle={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 0 }}
+      styles={{ body: { display: 'flex', flexDirection: 'column', height: '100%', padding: 0 } }}
     >
-      {/* â”€â”€â”€â”€â”€ Hero (avatar + name + status) â”€â”€â”€â”€â”€ */}
+      {/* Hero (avatar + name + status) */}
       <div
         style={{
           padding: 24,
           textAlign: 'center',
-          borderBottom: '1px solid #e0e3e5',
-          background: '#fff',
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          background: token.colorBgContainer,
         }}
       >
         <Avatar
           size={96}
           icon={<UserOutlined />}
-          style={{ backgroundColor: '#0D7C4B', marginBottom: 12 }}
+          style={{ backgroundColor: SAFERIDE_COLORS.primaryContainer, marginBottom: 12 }}
         />
-        <div style={{ fontSize: 20, fontWeight: 700 }}>{rider.fullName}</div>
+        <div style={{ fontSize: 20, fontWeight: 700, color: token.colorText }}>{rider.fullName}</div>
         <Space style={{ marginTop: 8 }}>
           <RiderStatusBadge status={rider.verificationStatus} />
         </Space>
         <div
           style={{
             fontSize: 12,
-            color: '#8c8c8c',
+            color: token.colorTextTertiary,
             fontFamily: 'JetBrains Mono, monospace',
             marginTop: 4,
           }}
@@ -107,8 +109,8 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         </div>
       </div>
 
-      {/* â”€â”€â”€â”€â”€ Personal Information â”€â”€â”€â”€â”€ */}
-      <div style={{ padding: 16, borderBottom: '1px solid #e0e3e5' }}>
+      {/* Personal Information */}
+      <div style={{ padding: 16, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
         <h4 style={{ marginBottom: 12, fontSize: 14, fontWeight: 600 }}>Personal Information</h4>
         <Descriptions column={1} size="small" colon={false}>
           <Descriptions.Item label="Email">{rider.email}</Descriptions.Item>
@@ -116,20 +118,20 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
           <Descriptions.Item label="License #">{rider.licenseNumber}</Descriptions.Item>
           {rider.rejectionReason && (
             <Descriptions.Item label="Rejection Reason">
-              <span style={{ color: '#BA1A1A' }}>{rider.rejectionReason}</span>
+              <span style={{ color: SAFERIDE_COLORS.error }}>{rider.rejectionReason}</span>
             </Descriptions.Item>
           )}
         </Descriptions>
       </div>
 
-      {/* â”€â”€â”€â”€â”€ Documents â”€â”€â”€â”€â”€ */}
+      {/* Documents */}
       <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
         <h4
           style={{
             marginBottom: 12,
             fontSize: 12,
             fontWeight: 600,
-            color: '#3f4941',
+            color: token.colorTextSecondary,
             textTransform: 'uppercase',
             letterSpacing: '0.02em',
           }}
@@ -145,7 +147,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
                 <Card
                   size="small"
                   title={<span style={{ fontSize: 13 }}>{doc.documentType.replace(/_/g, ' ')}</span>}
-                  extra={<span style={{ fontSize: 12, color: '#8c8c8c' }}>{doc.status}</span>}
+                  extra={<span style={{ fontSize: 12, color: token.colorTextTertiary }}>{doc.status}</span>}
                   style={{ borderRadius: 8 }}
                 >
                   <AuthenticatedImage fileUrl={doc.fileUrl} alt={doc.documentType} />
@@ -156,12 +158,12 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         )}
       </div>
 
-      {/* â”€â”€â”€â”€â”€ Actions (only for PENDING) â”€â”€â”€â”€â”€ */}
+      {/* Actions (only for PENDING) */}
       {rider.verificationStatus === 'PENDING' && (
         <div
           style={{
             padding: 16,
-            borderTop: '1px solid #e0e3e5',
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
             display: 'flex',
             flexDirection: 'column',
             gap: 8,

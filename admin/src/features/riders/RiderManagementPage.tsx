@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, useCallback } from 'react';
-import { Table, Typography, Input, Select, Space, Button } from 'antd';
+import { Table, Typography, Input, Select, Space, Button, theme as antdTheme } from 'antd';
 import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import type { AdminRiderSummary, VerificationStatus } from './types';
 import { fetchAllRiders } from './ridersApi';
@@ -15,6 +15,7 @@ const STATUS_OPTIONS: { value: VerificationStatus | 'ALL'; label: string }[] = [
 ];
 
 export function RiderManagementPage() {
+  const { token } = antdTheme.useToken();
   const [riders, setRiders] = useState<AdminRiderSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -37,7 +38,7 @@ export function RiderManagementPage() {
     loadList();
   }, [loadList]);
 
-  // Client-side search filter over the current page's results ï¿½ the backend
+  // Client-side search filter over the current page's results - the backend
   // doesn't expose a name/license search param yet, so this is a lightweight
   // narrowing of what's already loaded rather than a true server-side search.
   const visibleRiders = riders.filter((r) => {
@@ -54,7 +55,7 @@ export function RiderManagementPage() {
       render: (name: string, record: AdminRiderSummary) => (
         <div>
           <div style={{ fontWeight: 600 }}>{name}</div>
-          <div style={{ fontSize: 12, color: '#8c8c8c' }}>ID: {record.riderId.slice(0, 8)}</div>
+          <div style={{ fontSize: 12, color: token.colorTextTertiary }}>ID: {record.riderId.slice(0, 8)}</div>
         </div>
       ),
     },
@@ -138,7 +139,3 @@ export function RiderManagementPage() {
     </div>
   );
 }
-
-
-
-

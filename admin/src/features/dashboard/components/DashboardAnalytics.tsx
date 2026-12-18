@@ -35,11 +35,11 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
     <div>
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={8}>
-          <Card title="Ride Trends (Last 30 Days)" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+          <Card title="Ride Trends (Last 30 Days)" variant="outlined" style={{ borderRadius: 12 }}>
             {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : error ? <Alert type="error" message={error} showIcon /> : (
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={rideTrends} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e3e5" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
                   <XAxis dataKey="day" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
@@ -51,11 +51,11 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card title="Registrations (Last 8 Weeks)" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+          <Card title="Registrations (Last 8 Weeks)" variant="outlined" style={{ borderRadius: 12 }}>
             {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : error ? <Alert type="error" message={error} showIcon /> : (
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={registrationTrends} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e3e5" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
                   <XAxis dataKey="weekLabel" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
@@ -69,7 +69,7 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card title="Rider Status Breakdown" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+          <Card title="Rider Status Breakdown" variant="outlined" style={{ borderRadius: 12 }}>
             {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : error ? <Alert type="error" message={error} showIcon /> : !hasStatusData ? <Alert type="info" title="No rider status data yet." showIcon /> : (
               <ResponsiveContainer width="100%" height={240}>
                 <PieChart>
@@ -87,7 +87,7 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
         </Col>
       </Row>
 
-      <Card title="Recent Activity" variant="outlined" style={{ borderRadius: 12, border: '1px solid #e0e3e5', marginTop: 16 }}>
+      <Card title="Recent Activity" variant="outlined" style={{ borderRadius: 12, marginTop: 16 }}>
         <Tabs
           defaultActiveKey="pending"
           items={[

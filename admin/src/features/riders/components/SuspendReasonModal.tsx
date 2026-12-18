@@ -1,4 +1,4 @@
-﻿import { Modal, Form, Select, Input } from 'antd';
+﻿import { Modal, Form, Select, Input, theme as antdTheme } from 'antd';
 
 interface Props {
   open: boolean;
@@ -16,6 +16,7 @@ const SUSPEND_REASONS = [
 ];
 
 export function SuspendReasonModal({ open, riderName, onCancel, onConfirm, confirmLoading }: Props) {
+  const { token } = antdTheme.useToken();
   const [form] = Form.useForm();
 
   const handleOk = () => {
@@ -38,7 +39,7 @@ export function SuspendReasonModal({ open, riderName, onCancel, onConfirm, confi
       okText="Confirm Suspension"
       okButtonProps={{ danger: true }}
     >
-      <p style={{ color: '#8c8c8c', marginBottom: 16 }}>
+      <p style={{ color: token.colorTextSecondary, marginBottom: 16 }}>
         This action will immediately disable the rider's access to the platform.
       </p>
       <Form form={form} layout="vertical">
@@ -56,4 +57,3 @@ export function SuspendReasonModal({ open, riderName, onCancel, onConfirm, confi
     </Modal>
   );
 }
-

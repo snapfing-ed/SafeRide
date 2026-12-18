@@ -1,4 +1,4 @@
-﻿import { Layout, Menu, Button, Typography, Space, Avatar } from 'antd';
+﻿import { Layout, Menu, Button, Typography, Space, Avatar, theme as antdTheme } from 'antd';
 import {
   DashboardOutlined,
   UserSwitchOutlined,
@@ -15,9 +15,20 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../core/auth/authStore';
-import { useThemeStore } from '../core/theme/ThemeStore'; 
+import { useThemeStore } from '../core/theme/ThemeStore';
+import { SAFERIDE_COLORS } from '../core/theme/safeRideTheme';
 
 const { Header, Sider, Content } = Layout;
+
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Dashboard',
+  '/riders/pending': 'Rider Verification',
+  '/riders': 'Rider Management',
+  '/rides/active': 'Ride Monitoring',
+  '/analytics': 'Analytics',
+  '/reports': 'Reports',
+  '/incidents': 'Incident Management',
+};
 
 export function AppShell() {
   const navigate = useNavigate();
@@ -26,6 +37,7 @@ export function AppShell() {
   const logout = useAuthStore((s) => s.logout);
   const isDark = useThemeStore((s) => s.isDark);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
+  const { token } = antdTheme.useToken();
 
   const menuItems = [
     { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
@@ -45,19 +57,16 @@ export function AppShell() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Sider
-        width={260}
+        width={256}
         theme="dark"
         style={{
-          backgroundColor: '#1E293B',
+          backgroundColor: SAFERIDE_COLORS.siderBg,
           position: 'sticky',
           top: 0,
           height: '100vh',
           overflow: 'hidden',
         }}
       >
-        {/* Single flex container we fully control - AntD's own internal
-            wrapper around Sider's children doesn't reliably inherit flex
-            styles applied directly to <Sider>, so we own the layout here. */}
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           {/* Brand header */}
           <div
@@ -65,27 +74,41 @@ export function AppShell() {
               display: 'flex',
               alignItems: 'center',
               gap: 12,
-              padding: '20px 24px',
+              padding: '20px 20px',
               borderBottom: '1px solid rgba(255,255,255,0.08)',
               flexShrink: 0,
             }}
           >
-            <img
-              src="/logo.png"
-              alt="SafeRide logo"
-              style={{ width: 40, height: 40, borderRadius: 10 }}
-            />
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                background: 'linear-gradient(180deg, #0D7C4B 0%, #006139 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                flexShrink: 0,
+              }}
+            >
+              <img
+                src="/logo.png"
+                alt="SafeRide logo"
+                style={{ width: 28, height: 28, objectFit: 'contain' }}
+              />
+            </div>
             <div>
               <div style={{ color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1.2 }}>
                 SafeRide Admin
               </div>
-              <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
                 Enterprise Control
               </div>
             </div>
           </div>
 
-          {/* Navigation - grows to fill remaining space, pushing footer down */}
+          {/* Navigation */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             <Menu
               theme="dark"
@@ -95,16 +118,16 @@ export function AppShell() {
               onClick={({ key }) => navigate(key)}
               style={{
                 borderRight: 'none',
-                padding: '12px 8px',
-                backgroundColor: '#1E293B',
+                padding: '12px 10px',
+                backgroundColor: SAFERIDE_COLORS.siderBg,
               }}
             />
           </div>
 
-          {/* Bottom actions - pinned at the very bottom of the sidebar */}
+          {/* Bottom actions */}
           <div
             style={{
-              padding: '16px',
+              padding: 16,
               borderTop: '1px solid rgba(255,255,255,0.08)',
               display: 'flex',
               flexDirection: 'column',
@@ -112,14 +135,14 @@ export function AppShell() {
               flexShrink: 0,
             }}
           >
-            <Button danger block icon={<WarningOutlined />} style={{ borderRadius: 8 }}>
+            <Button danger type="primary" block icon={<WarningOutlined />}>
               Safety Alert
             </Button>
             <Button
               type="text"
               block
               icon={<SettingOutlined />}
-              style={{ color: 'rgba(255,255,255,0.75)', textAlign: 'left' }}
+              style={{ color: 'rgba(255,255,255,0.78)', textAlign: 'left' }}
             >
               Settings
             </Button>
@@ -127,7 +150,7 @@ export function AppShell() {
               type="text"
               block
               icon={<QuestionCircleOutlined />}
-              style={{ color: 'rgba(255,255,255,0.75)', textAlign: 'left' }}
+              style={{ color: 'rgba(255,255,255,0.78)', textAlign: 'left' }}
             >
               Support
             </Button>
@@ -136,7 +159,7 @@ export function AppShell() {
               block
               icon={<LogoutOutlined />}
               onClick={handleLogout}
-              style={{ color: 'rgba(255,255,255,0.75)', textAlign: 'left' }}
+              style={{ color: 'rgba(255,255,255,0.78)', textAlign: 'left' }}
             >
               Logout
             </Button>
@@ -144,39 +167,47 @@ export function AppShell() {
         </div>
       </Sider>
 
-      <Layout>
+      <Layout style={{ minWidth: 0 }}>
         <Header
           style={{
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent: 'space-between',
             alignItems: 'center',
             padding: '0 32px',
-            background: '#ffffff',
-            borderBottom: '1px solid #e0e3e5',
+            background: token.colorBgContainer,
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
             height: 64,
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
           }}
         >
+          <Typography.Text strong style={{ fontSize: 16, color: token.colorText }}>
+            {PAGE_TITLES[location.pathname] ?? 'SafeRide Admin'}
+          </Typography.Text>
+
           <Space size="middle">
-            <Typography.Text style={{ color: '#3f4941' }}>
+            <Typography.Text style={{ color: token.colorTextSecondary }}>
               {user?.fullName ?? user?.email}
             </Typography.Text>
-            <Avatar style={{ backgroundColor: '#0D7C4B', verticalAlign: 'middle' }}>
+            <Avatar style={{ backgroundColor: SAFERIDE_COLORS.primary, verticalAlign: 'middle' }}>
               {(user?.fullName?.[0] ?? user?.email?.[0] ?? 'U').toUpperCase()}
             </Avatar>
             <Button
               icon={isDark ? <BulbFilled /> : <BulbOutlined />}
               onClick={toggleTheme}
-              style={{ borderRadius: 8 }}
             >
-              {isDark ? 'Light Mode' : 'Dark Mode'}
+              {isDark ? 'Light' : 'Dark'}
             </Button>
           </Space>
         </Header>
-        <Content style={{ margin: 32, maxWidth: 1440, width: '100%', alignSelf: 'center' }}>
-          <Outlet />
+
+        <Content style={{ padding: '28px 32px', minWidth: 0 }}>
+          <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+            <Outlet />
+          </div>
         </Content>
       </Layout>
     </Layout>
   );
 }
-
