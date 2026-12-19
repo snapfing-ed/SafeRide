@@ -2,8 +2,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageMeta } from '../lib/usePageMeta';
 import { login } from '../api/auth';
+import HeroBackdrop from '../components/HeroBackdrop';
 
-export default function Login() {
+interface LoginProps {
+  heroImage?: string;
+  heroImageAlt?: string;
+}
+
+export default function Login({ heroImage, heroImageAlt = 'SafeRide rider on the road' }: LoginProps) {
   usePageMeta('Rider login', 'Sign in to manage your SafeRide rider profile, vehicles, and documents.');
   const navigate = useNavigate();
 
@@ -34,18 +40,17 @@ export default function Login() {
 
   return (
     <>
-      <section className="page-head">
-        <div className="container">
-          <h1>Rider login</h1>
-          <p className="lead">
-            Sign in to check your verification status, manage your vehicle, or update your documents.
-          </p>
-        </div>
-      </section>
+      <section className="auth-hero auth-hero--login">
+        {heroImage && <HeroBackdrop className="auth-hero__backdrop" source={heroImage} alt={heroImageAlt} />}
+        <div className="container auth-hero__inner">
+          <div className="auth-hero__story">
+            <p className="eyebrow"><span className="eyebrow__dot" /> Welcome back</p>
+            <h1>Good rides start with <span>good people.</span></h1>
+            <p className="auth-hero__lead">Sign in to check your verification status, manage your vehicle, and keep your SafeRide profile up to date.</p>
+          </div>
 
-      <section className="section">
-        <div className="container" style={{ maxWidth: 460 }}>
-          <form onSubmit={handleSubmit} className="sr-form">
+          <form onSubmit={handleSubmit} className="sr-form auth-panel auth-form">
+            <h2>Rider login</h2>
             {error && (
               <div role="alert" className="sr-form-error">
                 {error}
@@ -79,7 +84,7 @@ export default function Login() {
             </button>
 
             <p className="sr-hint">
-              Don’t have a rider account yet? <Link to="/become-rider">Apply to ride</Link>.
+              Don’t have a rider account yet? <Link to="/become-a-rider">Apply to ride</Link>.
             </p>
           </form>
         </div>

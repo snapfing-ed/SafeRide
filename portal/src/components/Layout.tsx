@@ -1,8 +1,9 @@
 ﻿import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { getStoredAuth } from '../api/auth';
 
 const links = [
-  { to: '/ride', label: 'Ride' },
+  { to: '/', label: 'Home' },
   { to: '/become-a-rider', label: 'Become a rider' },
   { to: '/support', label: 'Support' },
 ];
@@ -17,11 +18,21 @@ function Logo() {
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const visibleLinks = getStoredAuth()?.accessToken
+    ? [{ to: '/rider/dashboard', label: 'Dashboard' }, { to: '/support', label: 'Support' }]
+    : links;
 
   useEffect(() => {
+    if (hash) {
+      const target = document.querySelector(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
 
   const close = () => setOpen(false);
 
@@ -43,7 +54,7 @@ export default function Layout() {
             {open ? 'Close' : 'Menu'}
           </button>
           <nav id="primary-nav" className={`nav${open ? ' nav--open' : ''}`} aria-label="Primary">
-            {links.map((l) => (
+            {visibleLinks.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}

@@ -4,6 +4,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { request } from '../api/client';
 import { endpoints } from '../api/endpoints';
 import { normalizePhone } from '../lib/validation';
+import HeroBackdrop from '../components/HeroBackdrop';
 
 interface AuthData {
   accessToken: string;
@@ -11,7 +12,12 @@ interface AuthData {
   user: { id: string; email: string; fullName: string; role: string };
 }
 
-export default function BecomeRider() {
+interface BecomeRiderProps {
+  heroImage?: string;
+  heroImageAlt?: string;
+}
+
+export default function BecomeRider({ heroImage, heroImageAlt = 'SafeRide rider on the road' }: BecomeRiderProps) {
   usePageMeta(
     'Become a rider',
     'Create your SafeRide rider account, then log in to submit your licence, vehicle, and documents.'
@@ -66,45 +72,17 @@ export default function BecomeRider() {
 
   return (
     <>
-      {/* Top hero + clean Bolt-style registration card */}
-      <section
-        style={{
-          background: 'linear-gradient(135deg, #0b1c30 0%, #006139 100%)',
-          color: '#ffffff',
-          padding: '3.5rem 0',
-        }}
-      >
-        <div
-          className="container"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2.5rem',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', lineHeight: 1.1, margin: '0 0 1rem' }}>
-              Ride and earn with SafeRide
-            </h1>
-            <p style={{ fontSize: '1.1rem', opacity: 0.9, maxWidth: 460, margin: 0 }}>
-              Create your account in a minute, then sign in to upload your licence, add your bike, and get verified.
-            </p>
+      <section className="auth-hero auth-hero--register">
+        {heroImage && <HeroBackdrop className="auth-hero__backdrop" source={heroImage} alt={heroImageAlt} />}
+        <div className="container auth-hero__inner">
+          <div className="auth-hero__story">
+            <p className="eyebrow"><span className="eyebrow__dot" /> Join the SafeRide team</p>
+            <h1>Ride and earn with <span>SafeRide</span></h1>
+            <p className="auth-hero__lead">Create your account in a minute, then sign in to upload your licence, add your bike, and get verified.</p>
           </div>
 
-          <div
-            style={{
-              background: '#ffffff',
-              color: '#0b1c30',
-              borderRadius: 16,
-              padding: '2rem',
-              boxShadow: '0 18px 40px rgba(0, 0, 0, 0.22)',
-              maxWidth: 440,
-              width: '100%',
-              justifySelf: 'center',
-            }}
-          >
-            <h2 style={{ margin: '0 0 1.25rem', fontSize: '1.5rem' }}>Become a rider</h2>
+          <div className="auth-panel">
+            <h2>Become a rider</h2>
 
             {created ? (
               <div className="sr-success-panel">
@@ -112,12 +90,15 @@ export default function BecomeRider() {
                 <p className="sr-hint">
                   Redirecting you to sign in so you can complete your licence, vehicle, and document verification…
                 </p>
-                <Link to="/login" className="sr-submit-btn" style={{ display: 'inline-block', marginTop: 10 }}>
+                <Link to="/login" className="btn btn--primary">
                   Log in now
                 </Link>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="sr-form" style={{ padding: 0, boxShadow: 'none', border: 'none' }}>
+              <form
+                onSubmit={handleSubmit}
+                className="sr-form auth-form"
+              >
                 {error && (
                   <div role="alert" className="sr-form-error">
                     {error}
@@ -185,21 +166,21 @@ export default function BecomeRider() {
                   />
                 </label>
 
-                <p className="sr-hint" style={{ fontSize: '0.8rem', margin: '0.25rem 0 0.5rem' }}>
+                <p className="sr-hint auth-form__fineprint">
                   By registering, you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy policy</Link>.
                 </p>
 
-                <button type="submit" disabled={submitting} className="sr-submit-btn" style={{ width: '100%' }}>
+                <button type="submit" disabled={submitting} className="btn btn--primary auth-form__submit">
                   {submitting ? 'Creating account…' : 'Register as a rider'}
                 </button>
 
-                <p className="sr-hint" style={{ textAlign: 'center', marginTop: '0.9rem' }}>
+                <p className="sr-hint auth-form__center">
                   Already have an account?{' '}
-                  <Link to="/login" style={{ color: '#006139', fontWeight: 600 }}>
+                  <Link to="/login">
                     Log in
                   </Link>
                 </p>
-                <p className="sr-hint" style={{ textAlign: 'center', marginTop: '0.25rem', fontSize: '0.85rem' }}>
+                <p className="sr-hint auth-form__center auth-form__small">
                   If you have multiple vehicles and riders, fleet owner registration is coming soon.
                 </p>
               </form>
@@ -210,22 +191,22 @@ export default function BecomeRider() {
 
       {/* Details moved below the registration section */}
       <section className="section">
-        <div className="container" style={{ maxWidth: 960 }}>
+        <div className="container approval-flow">
           <h2>How approval works</h2>
-          <ol className="plain-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', padding: 0, listStyle: 'none' }}>
-            <li className="sr-success-panel">
+          <ol className="approval-flow__grid">
+            <li>
               <strong>1. Create your account</strong>
               <p className="sr-hint" style={{ marginTop: 6 }}>Register above with your name, email, and phone number.</p>
             </li>
-            <li className="sr-success-panel">
+            <li>
               <strong>2. Log in &amp; complete profile</strong>
               <p className="sr-hint" style={{ marginTop: 6 }}>Add your driver&apos;s licence number, motorcycle details, and documents inside your Rider Portal.</p>
             </li>
-            <li className="sr-success-panel">
+            <li>
               <strong>3. Team review</strong>
               <p className="sr-hint" style={{ marginTop: 6 }}>Our team reviews your submission and approves or updates your status.</p>
             </li>
-            <li className="sr-success-panel">
+            <li>
               <strong>4. Start riding</strong>
               <p className="sr-hint" style={{ marginTop: 6 }}>Once approved, go online in the SafeRide rider app and track your trips and earnings online.</p>
             </li>

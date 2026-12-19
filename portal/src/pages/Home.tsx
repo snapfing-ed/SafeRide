@@ -8,7 +8,7 @@ const services = [
     title: 'Book a ride',
     description: 'Get moving around Mansa with a licensed, verified motorbike rider.',
     action: 'Explore rides',
-    to: '/ride',
+    to: '/#ride-info',
     icon: 'ride',
   },
   {
@@ -30,8 +30,11 @@ const services = [
 ];
 
 const safetyPoints = [
-  'Rider licences and vehicle details are reviewed before approval.',
-  'See your rider and follow the trip as it happens.',
+  'We review rider licences and vehicle details before approval. Suspended or rejected riders cannot take trips.',
+  'Before you get on, check that the rider and motorbike match the details in the app.',
+  'Keep the app open during your trip so you can follow it live.',
+  'Wear a helmet and ask your rider to slow down if you feel unsafe.',
+  'Rate your rider afterwards and report any concerns through Support.',
   'Trip records and feedback help us keep the service accountable.',
 ];
 
@@ -106,7 +109,7 @@ export default function Home() {
             <p className="lead">The easier way to get around town. Ride with verified motorbike riders and stay in the loop from pickup to arrival.</p>
             <div className="home-hero__actions">
               <DownloadButtons />
-              <Link to="/ride" className="text-link">How SafeRide works <span aria-hidden="true">→</span></Link>
+              <Link to="/#ride-info" className="text-link">How SafeRide works <span aria-hidden="true">→</span></Link>
             </div>
             <p className="home-hero__note">Local rides, with your safety in mind.</p>
           </div>
@@ -144,21 +147,21 @@ export default function Home() {
             <ul className="safety-list">
               {safetyPoints.map((point) => <li key={point}><span aria-hidden="true">✓</span>{point}</li>)}
             </ul>
-            <Link to="/ride" className="btn btn--primary">Get to know SafeRide <span aria-hidden="true">→</span></Link>
+            <Link to="/#ride-info" className="btn btn--primary">How to book a ride <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>
 
-      <section className="section home-steps">
+      <section className="section home-steps" id="ride-info">
         <div className="container">
           <div className="section-heading section-heading--center">
-            <div><p className="eyebrow">From here to there</p><h2>Your next ride is three steps away</h2></div>
-            <p>Open the app and you're on your way.</p>
+            <div><p className="eyebrow">Ride with SafeRide</p><h2>Your next ride is three steps away</h2></div>
+            <p>Book in the app, meet your verified rider, and follow your trip to arrival.</p>
           </div>
           <ol className="home-step-grid">
-            <li><span>01</span><h3>Choose your destination</h3><p>Set your pickup and where you'd like to go.</p></li>
-            <li><span>02</span><h3>Meet your rider</h3><p>See your verified rider and their details before you go.</p></li>
-            <li><span>03</span><h3>Enjoy the ride</h3><p>Follow your trip and arrive with confidence.</p></li>
+            <li><span>01</span><h3>Choose your destination</h3><p>Create your customer account, set your pickup and destination, and review the estimated fare.</p></li>
+            <li><span>02</span><h3>Meet your rider</h3><p>Choose a nearby verified rider and check their details before you get on.</p></li>
+            <li><span>03</span><h3>Track and enjoy your ride</h3><p>Keep the app open to follow your trip. When you arrive, rate your rider.</p></li>
           </ol>
         </div>
       </section>
