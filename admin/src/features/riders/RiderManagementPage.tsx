@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Table, Typography, Input, Select, Space, Button, theme as antdTheme } from 'antd';
 import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import type { AdminRiderSummary, VerificationStatus } from './types';
@@ -8,7 +8,9 @@ import { RiderDetailDrawer } from './components/RiderDetailDrawer';
 
 const STATUS_OPTIONS: { value: VerificationStatus | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Status: All' },
-  { value: 'PENDING', label: 'Pending' },
+  { value: 'BASIC_PENDING', label: 'Basic Pending' },
+  { value: 'ONBOARDING', label: 'Onboarding' },
+  { value: 'PENDING', label: 'Pending Review' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'SUSPENDED', label: 'Suspended' },
@@ -44,7 +46,7 @@ export function RiderManagementPage() {
   const visibleRiders = riders.filter((r) => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
-    return r.fullName.toLowerCase().includes(term) || r.licenseNumber.toLowerCase().includes(term);
+    return r.fullName.toLowerCase().includes(term) || (r.licenseNumber ?? '').toLowerCase().includes(term);
   });
 
   const columns = [
@@ -59,7 +61,7 @@ export function RiderManagementPage() {
         </div>
       ),
     },
-    { title: 'License Number', dataIndex: 'licenseNumber', key: 'licenseNumber' },
+    { title: 'License Number', dataIndex: 'licenseNumber', key: 'licenseNumber', render: (val: string | null) => val || '—' },
     { title: 'Email', dataIndex: 'email', key: 'email' },
     {
       title: 'Status',

@@ -29,11 +29,11 @@ export function RideTrendsChart({ days = 30 }: { days?: number }) {
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E1E8DF" />
             <XAxis dataKey="day" fontSize={12} />
             <YAxis fontSize={12} />
             <Tooltip />
-            <Line type="monotone" dataKey="rideCount" name="Rides" stroke="#0D7C4B" strokeWidth={2} dot={{ r: 3 }} />
+            <Line type="monotone" dataKey="rideCount" name="Rides" stroke="#006139" strokeWidth={2.5} dot={{ r: 3, fill: '#C8F169', stroke: '#006139', strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>
       )}

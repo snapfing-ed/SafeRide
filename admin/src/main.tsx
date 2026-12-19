@@ -1,6 +1,7 @@
 ﻿import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfigProvider } from 'antd';
+import './index.css';
 import App from './App';
 import { useThemeStore } from './core/theme/ThemeStore';
 import { getSafeRideTheme } from './core/theme/safeRideTheme';
@@ -10,7 +11,9 @@ function Root() {
 
   return (
     <ConfigProvider theme={getSafeRideTheme(isDark)}>
-      <App />
+      <div className={`admin-theme${isDark ? ' admin-theme--dark' : ''}`}>
+        <App />
+      </div>
     </ConfigProvider>
   );
 }

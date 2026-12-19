@@ -61,42 +61,66 @@ export function LoginPage() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-      <Card style={{ width: 380 }}>
-        <Typography.Title level={3} style={{ textAlign: 'center' }}>
-          SafeRide Admin
-        </Typography.Title>
+    <div className="login-page">
+      <div className="login-shell">
+        <section className="login-intro">
+          <div className="login-brand">
+            <span className="login-brand__mark"><img src="/logo-icon.webp" alt="" /></span>
+            <span>SafeRide <b>Admin</b></span>
+          </div>
+          <div className="login-intro__copy">
+            <span className="login-kicker"><i /> OPERATIONS PORTAL</span>
+            <Typography.Title level={1}>Every ride,<br /><span>safer together.</span></Typography.Title>
+            <Typography.Paragraph>
+              A clear view of the people, trips and safety work that keep SafeRide moving.
+            </Typography.Paragraph>
+          </div>
+          <div className="login-intro__footer">
+            <span className="login-orbit" aria-hidden="true"><i /><i /><i /></span>
+            <div><strong>Local rides. Real people.</strong><small>Built for the SafeRide community.</small></div>
+          </div>
+        </section>
 
-        {error && <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon />}
+        <Card className="login-card" variant="borderless">
+          <div className="login-card__heading">
+            <span className="login-card__eyebrow">WELCOME BACK</span>
+            <Typography.Title level={3}>Sign in to your account</Typography.Title>
+            <Typography.Text type="secondary">Use your administrator credentials to continue.</Typography.Text>
+          </div>
 
-        <Form layout="vertical" onFinish={onFinish} initialValues={{ rememberMe: false }}>
-          <Form.Item
-            name="email"
-            label="Email"
-            rules={[{ required: true, message: 'Email is required' }, { type: 'email' }]}
-          >
-            <Input autoFocus autoComplete="username" />
-          </Form.Item>
+          {error && <Alert type="error" title={error} style={{ marginBottom: 20 }} showIcon />}
 
-          <Form.Item
-            name="password"
-            label="Password"
-            rules={[{ required: true, message: 'Password is required' }]}
-          >
-            <Input.Password autoComplete="current-password" />
-          </Form.Item>
+          <Form layout="vertical" onFinish={onFinish} initialValues={{ rememberMe: false }}>
+            <Form.Item
+              name="email"
+              label="Email"
+              rules={[{ required: true, message: 'Email is required' }, { type: 'email' }]}
+            >
+              <Input autoFocus autoComplete="username" />
+            </Form.Item>
 
-          <Form.Item name="rememberMe" valuePropName="checked">
-            <Checkbox>Remember me</Checkbox>
-          </Form.Item>
+            <Form.Item
+              name="password"
+              label="Password"
+              rules={[{ required: true, message: 'Password is required' }]}
+            >
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
 
-          <Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading} block>
-              Log in
-            </Button>
-          </Form.Item>
-        </Form>
-      </Card>
+            <Form.Item name="rememberMe" valuePropName="checked">
+              <Checkbox>Remember me</Checkbox>
+            </Form.Item>
+
+            <Form.Item>
+              <Button type="primary" htmlType="submit" loading={loading} block>
+                Log in
+              </Button>
+            </Form.Item>
+          </Form>
+          <div className="login-card__foot">Protected access <span>·</span> SafeRide operations</div>
+        </Card>
+      </div>
     </div>
   );
 }
+

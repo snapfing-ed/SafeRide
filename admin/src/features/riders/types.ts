@@ -1,10 +1,10 @@
-export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type VerificationStatus = 'BASIC_PENDING' | 'ONBOARDING' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 export interface AdminRiderSummary {
   riderId: string;
   fullName: string;
   email: string;
-  licenseNumber: string;
+  licenseNumber: string | null;
   verificationStatus: VerificationStatus;
   submittedAt: string;
   averageRating: number;
@@ -23,7 +23,7 @@ export interface AdminRiderDetail {
   fullName: string;
   email: string;
   phoneNumber: string;
-  licenseNumber: string;
+  licenseNumber: string | null;
   verificationStatus: VerificationStatus;
   rejectionReason: string | null;
   documents: DocumentSummary[];

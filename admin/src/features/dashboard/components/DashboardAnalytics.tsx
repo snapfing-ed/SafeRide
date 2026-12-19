@@ -39,11 +39,11 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
             {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : error ? <Alert type="error" message={error} showIcon /> : (
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={rideTrends} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E1E8DF" />
                   <XAxis dataKey="day" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
-                  <Line type="monotone" dataKey="rideCount" name="Rides" stroke="#0D7C4B" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="rideCount" name="Rides" stroke="#006139" strokeWidth={2.5} dot={{ r: 3, fill: '#C8F169', stroke: '#006139', strokeWidth: 2 }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -55,13 +55,13 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
             {loading ? <Skeleton active paragraph={{ rows: 5 }} /> : error ? <Alert type="error" message={error} showIcon /> : (
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={registrationTrends} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E1E8DF" />
                   <XAxis dataKey="weekLabel" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="riderCount" name="Riders" fill="#0D7C4B" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="customerCount" name="Customers" fill="#1E293B" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="riderCount" name="Riders" fill="#006139" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="customerCount" name="Customers" fill="#C8F169" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -114,7 +114,7 @@ export function DashboardAnalytics({ rideTrends, registrationTrends, riderStatus
                   dataSource={activeRides}
                   renderItem={(item) => (
                     <List.Item key={item.id} style={{ padding: '12px 0' }}>
-                      <List.Item.Meta avatar={<Avatar style={{ backgroundColor: '#1E293B' }} icon={<CarOutlined />} />} title={item.customerName} description={<span style={{ fontSize: 12 }}><EnvironmentOutlined style={{ marginRight: 4 }} />{item.pickupAddress ?? 'Unknown pickup'}</span>} />
+                        <List.Item.Meta avatar={<Avatar style={{ backgroundColor: '#0D3025' }} icon={<CarOutlined />} />} title={item.customerName} description={<span style={{ fontSize: 12 }}><EnvironmentOutlined style={{ marginRight: 4 }} />{item.pickupAddress ?? 'Unknown pickup'}</span>} />
                       <Space orientation="vertical" align="end" size={0}>
                         <Tag color="blue">{item.status}</Tag>
                         <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(item.createdAt).toLocaleTimeString()}</Typography.Text>

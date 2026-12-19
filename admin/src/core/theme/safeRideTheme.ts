@@ -10,27 +10,27 @@ export const SAFERIDE_COLORS = {
   primaryContainer: '#0D7C4B',
   onPrimaryContainer: '#B6FFCE',
 
-  background: '#F8F9FF',
-  surface: '#F8F9FF',
-  surfaceContainerLow: '#EFF4FF',
+  background: '#F6F7F1',
+  surface: '#FFFFFF',
+  surfaceContainerLow: '#EFF4E9',
 
-  onSurface: '#0B1C30',
-  onSurfaceVariant: '#3F4941',
-  outline: '#6E7A70',
-  outlineVariant: '#BECABE',
+  onSurface: '#10261E',
+  onSurfaceVariant: '#52665A',
+  outline: '#718078',
+  outlineVariant: '#E1E8DF',
 
   error: '#BA1A1A',
   warning: '#D97706',
 
   // Admin navigation shell (kept consistent in both light and dark modes)
-  siderBg: '#1E293B',
-  siderHoverBg: '#273449',
+  siderBg: '#0D3025',
+  siderHoverBg: '#174332',
 
   // Dark mode surfaces
-  darkBgLayout: '#0F172A',
-  darkBgContainer: '#1E293B',
-  darkBgElevated: '#273449',
-  darkBorder: '#334155',
+  darkBgLayout: '#10221B',
+  darkBgContainer: '#183329',
+  darkBgElevated: '#214334',
+  darkBorder: '#315343',
 } as const;
 
 export function getSafeRideTheme(isDark: boolean): ThemeConfig {
@@ -47,28 +47,29 @@ export function getSafeRideTheme(isDark: boolean): ThemeConfig {
 
       // Surfaces & neutrals
       colorBgLayout: isDark ? SAFERIDE_COLORS.darkBgLayout : SAFERIDE_COLORS.background,
-      colorBgContainer: isDark ? SAFERIDE_COLORS.darkBgContainer : '#FFFFFF',
+      colorBgContainer: isDark ? SAFERIDE_COLORS.darkBgContainer : SAFERIDE_COLORS.surface,
       colorBgElevated: isDark ? SAFERIDE_COLORS.darkBgElevated : '#FFFFFF',
       colorFillAlter: isDark ? SAFERIDE_COLORS.darkBgElevated : SAFERIDE_COLORS.surfaceContainerLow,
-      colorText: isDark ? '#F1F5F9' : SAFERIDE_COLORS.onSurface,
-      colorTextSecondary: isDark ? '#CBD5E1' : SAFERIDE_COLORS.onSurfaceVariant,
-      colorTextTertiary: isDark ? '#94A3B8' : SAFERIDE_COLORS.outline,
+      colorText: isDark ? '#F1F6F1' : SAFERIDE_COLORS.onSurface,
+      colorTextSecondary: isDark ? '#C3D3C9' : SAFERIDE_COLORS.onSurfaceVariant,
+      colorTextTertiary: isDark ? '#91AA9A' : SAFERIDE_COLORS.outline,
       colorBorder: isDark ? SAFERIDE_COLORS.darkBorder : SAFERIDE_COLORS.outlineVariant,
-      colorBorderSecondary: isDark ? '#273449' : '#E2E8F0',
+      colorBorderSecondary: isDark ? SAFERIDE_COLORS.darkBorder : '#E1E8DF',
 
       // Typography (matching Flutter GoogleFonts.inter)
       fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
       fontSize: 14,
-      fontSizeHeading1: 30,
-      fontSizeHeading2: 24,
-      fontSizeHeading3: 20,
+      fontSizeHeading1: 36,
+      fontSizeHeading2: 28,
+      fontSizeHeading3: 22,
       fontSizeHeading4: 16,
       fontSizeHeading5: 14,
 
       // Shape
-      borderRadius: 8,
-      borderRadiusLG: 16,
-      borderRadiusSM: 4,
+      borderRadius: 10,
+      borderRadiusLG: 18,
+      borderRadiusSM: 7,
+      controlHeight: 40,
     },
     components: {
       Layout: {
@@ -78,31 +79,32 @@ export function getSafeRideTheme(isDark: boolean): ThemeConfig {
       },
       Menu: {
         darkItemBg: SAFERIDE_COLORS.siderBg,
-        darkItemSelectedBg: SAFERIDE_COLORS.primaryContainer,
+        darkItemSelectedBg: 'rgba(200,241,105,0.14)',
         darkItemColor: 'rgba(255,255,255,0.78)',
-        darkItemSelectedColor: SAFERIDE_COLORS.onPrimary,
+        darkItemSelectedColor: '#C8F169',
         darkItemHoverBg: SAFERIDE_COLORS.siderHoverBg,
-        itemHeight: 40,
-        itemBorderRadius: 8,
+        itemHeight: 44,
+        itemBorderRadius: 10,
+        itemMarginInline: 8,
       },
       Button: {
-        borderRadius: 8,
-        controlHeight: 36,
+        borderRadius: 10,
+        controlHeight: 40,
       },
       Input: {
-        borderRadius: 8,
-        controlHeight: 36,
+        borderRadius: 10,
+        controlHeight: 40,
       },
       Select: {
-        borderRadius: 8,
-        controlHeight: 36,
+        borderRadius: 10,
+        controlHeight: 40,
       },
       Table: {
-        borderRadius: 12,
-        headerBg: isDark ? SAFERIDE_COLORS.darkBgElevated : SAFERIDE_COLORS.surfaceContainerLow,
+        borderRadius: 14,
+        headerBg: isDark ? SAFERIDE_COLORS.darkBgElevated : '#F6F7F1',
       },
       Card: {
-        borderRadiusLG: 16,
+        borderRadiusLG: 18,
       },
       Tag: {
         borderRadiusSM: 9999,

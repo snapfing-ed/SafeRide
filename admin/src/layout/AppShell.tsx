@@ -55,8 +55,11 @@ export function AppShell() {
   };
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout className="admin-shell" style={{ minHeight: '100vh' }}>
       <Sider
+        className="admin-sider"
+        breakpoint="lg"
+        collapsedWidth={0}
         width={256}
         theme="dark"
         style={{
@@ -80,11 +83,10 @@ export function AppShell() {
             }}
           >
             <div
+              className="admin-logo-mark"
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: 'linear-gradient(180deg, #0D7C4B 0%, #006139 100%)',
+                width: 40, height: 40, borderRadius: 10, backgroundColor: '#ffffff', padding: 4,
+                background: 'linear-gradient(180deg, #C8F169 0%, #B7E95B 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -93,9 +95,9 @@ export function AppShell() {
               }}
             >
               <img
-                src="/logo.png"
+                src="/logo-icon.webp"
                 alt="SafeRide logo"
-                style={{ width: 28, height: 28, objectFit: 'contain' }}
+                className="admin-logo-image"
               />
             </div>
             <div>
@@ -111,6 +113,7 @@ export function AppShell() {
           {/* Navigation */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             <Menu
+              className="admin-menu"
               theme="dark"
               mode="inline"
               selectedKeys={[location.pathname]}
@@ -169,6 +172,7 @@ export function AppShell() {
 
       <Layout style={{ minWidth: 0 }}>
         <Header
+          className="admin-header"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -182,7 +186,7 @@ export function AppShell() {
             zIndex: 10,
           }}
         >
-          <Typography.Text strong style={{ fontSize: 16, color: token.colorText }}>
+          <Typography.Text className="admin-page-title" strong style={{ fontSize: 16, color: token.colorText }}>
             {PAGE_TITLES[location.pathname] ?? 'SafeRide Admin'}
           </Typography.Text>
 
@@ -190,7 +194,7 @@ export function AppShell() {
             <Typography.Text style={{ color: token.colorTextSecondary }}>
               {user?.fullName ?? user?.email}
             </Typography.Text>
-            <Avatar style={{ backgroundColor: SAFERIDE_COLORS.primary, verticalAlign: 'middle' }}>
+            <Avatar className="admin-user-avatar" style={{ backgroundColor: SAFERIDE_COLORS.primary, verticalAlign: 'middle' }}>
               {(user?.fullName?.[0] ?? user?.email?.[0] ?? 'U').toUpperCase()}
             </Avatar>
             <Button
@@ -202,7 +206,7 @@ export function AppShell() {
           </Space>
         </Header>
 
-        <Content style={{ padding: '28px 32px', minWidth: 0 }}>
+        <Content className="admin-content" style={{ padding: '32px 40px', minWidth: 0 }}>
           <div style={{ maxWidth: 1400, margin: '0 auto' }}>
             <Outlet />
           </div>
@@ -211,3 +215,6 @@ export function AppShell() {
     </Layout>
   );
 }
+
+
+

@@ -36,7 +36,7 @@ export function SystemHealthWidget() {
   }, []);
 
   return (
-    <Card title="System Health" bordered={false} style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
+    <Card title="System Health" variant="borderless" style={{ borderRadius: 12, border: '1px solid #e0e3e5' }}>
       {isUp === null ? (
         <Skeleton active paragraph={{ rows: 1 }} />
       ) : (

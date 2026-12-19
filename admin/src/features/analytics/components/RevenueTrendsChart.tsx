@@ -29,11 +29,11 @@ export function RevenueTrendsChart({ days = 30 }: { days?: number }) {
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#BECABE" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E1E8DF" />
             <XAxis dataKey="day" fontSize={12} />
             <YAxis fontSize={12} />
             <Tooltip />
-            <Area type="monotone" dataKey="revenue" name="Revenue (K)" stroke="#0D7C4B" fill="#0D7C4B" fillOpacity={0.1} />
+            <Area type="monotone" dataKey="revenue" name="Revenue (K)" stroke="#006139" fill="#C8F169" fillOpacity={0.38} />
           </AreaChart>
         </ResponsiveContainer>
       )}

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import {
   Card,
   Descriptions,
@@ -115,7 +115,7 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         <Descriptions column={1} size="small" colon={false}>
           <Descriptions.Item label="Email">{rider.email}</Descriptions.Item>
           <Descriptions.Item label="Phone">{rider.phoneNumber}</Descriptions.Item>
-          <Descriptions.Item label="License #">{rider.licenseNumber}</Descriptions.Item>
+          <Descriptions.Item label="License #">{rider.licenseNumber || '—'}</Descriptions.Item>
           {rider.rejectionReason && (
             <Descriptions.Item label="Rejection Reason">
               <span style={{ color: SAFERIDE_COLORS.error }}>{rider.rejectionReason}</span>
@@ -158,8 +158,8 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
         )}
       </div>
 
-      {/* Actions (only for PENDING) */}
-      {rider.verificationStatus === 'PENDING' && (
+      {/* Actions (BASIC_PENDING or PENDING) */}
+      {(rider.verificationStatus === 'BASIC_PENDING' || rider.verificationStatus === 'PENDING') && (
         <div
           style={{
             padding: 16,
@@ -170,13 +170,13 @@ export function RiderDetailPanel({ rider, loading, onActionComplete }: Props) {
           }}
         >
           <Popconfirm
-            title="Approve this rider?"
-            description="They will become visible to customers immediately."
+            title={rider.verificationStatus === 'BASIC_PENDING' ? 'Pre-approve for onboarding?' : 'Approve this rider?'}
+            description={rider.verificationStatus === 'BASIC_PENDING' ? 'They will unlock full document and vehicle submission.' : 'They will become visible to customers immediately.'}
             onConfirm={handleApprove}
             okText="Approve"
           >
             <Button type="primary" block icon={<CheckOutlined />} loading={actionLoading}>
-              Approve Rider
+              {rider.verificationStatus === 'BASIC_PENDING' ? 'Approve for Onboarding' : 'Approve Rider'}
             </Button>
           </Popconfirm>
           <Button danger block icon={<StopOutlined />} onClick={() => setRejectModalOpen(true)}>
