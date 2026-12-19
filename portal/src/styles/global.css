@@ -38,6 +38,8 @@ p { margin: 0 0 var(--space-4); }
 .site-header { position: sticky; top: 0; z-index: 10; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
 .site-header__inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; position: relative; }
 .brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; font-size: 1.2rem; color: var(--color-text); text-decoration: none; }
+.brand__mark { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; overflow: hidden; border-radius: 10px; }
+.brand__mark img { width: 64px; height: 64px; max-width: none; object-fit: contain; transform: translateY(3px); }
 .nav { display: flex; gap: var(--space-5); }
 .nav a { color: var(--color-text); text-decoration: none; font-weight: 500; padding: var(--space-2) 0; border-bottom: 2px solid transparent; }
 .nav a:hover, .nav a.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
@@ -230,4 +232,295 @@ p { margin: 0 0 var(--space-4); }
   .nav--open { display: flex; }
   .nav a { padding: var(--space-3) 0; }
   .section { padding: var(--space-7) 0; }
+}
+
+/* === Become a Rider form (flat, clean, no box shadows/strokes) === */
+.sr-rider-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .sr-rider-layout {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.sr-rider-info h2 {
+  margin-top: 0;
+}
+
+.sr-rider-info h2 + ul + h2 {
+  margin-top: 2rem;
+}
+
+.sr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.sr-form-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.sr-form-error {
+  background: #ffdad6;
+  color: #93000a;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+}
+
+.sr-fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sr-legend {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #0b1c30;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.sr-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.sr-field-row--3 {
+  grid-template-columns: 1fr 1fr 0.7fr;
+}
+
+@media (max-width: 600px) {
+  .sr-field-row,
+  .sr-field-row--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: #3f4941;
+}
+
+.sr-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: #0b1c30;
+  background: #eff4ff;
+  border: none;
+  border-radius: 8px;
+  outline: none;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sr-field input::placeholder {
+  color: #6e7a70;
+}
+
+.sr-field input:focus {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #006139;
+}
+
+.sr-password-control {
+  position: relative;
+}
+
+.sr-password-control input {
+  padding-right: 3.25rem;
+}
+
+.sr-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0;
+  color: #53645b;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.sr-password-toggle:hover {
+  color: #006139;
+  background: #dce9e2;
+}
+
+.sr-password-toggle:focus-visible {
+  outline: 2px solid #006139;
+  outline-offset: 2px;
+}
+
+.sr-password-toggle svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.sr-password-guidance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 0.75rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  color: #68766e;
+  font-size: 0.75rem;
+  list-style: none;
+}
+
+.sr-password-guidance li::before {
+  content: '○';
+  display: inline-block;
+  width: 1.15rem;
+  color: #87948c;
+}
+
+.sr-password-guidance li.is-valid {
+  color: #006139;
+}
+
+.sr-password-guidance li.is-valid::before {
+  content: '✓';
+  font-weight: 700;
+}
+
+.sr-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6e7a70;
+}
+
+.sr-file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: #eff4ff;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: none;
+}
+
+.sr-file-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #0b1c30;
+}
+
+.sr-file-field input[type='file'] {
+  width: 100%;
+  font-size: 0.875rem;
+  color: #3f4941;
+  cursor: pointer;
+}
+
+.sr-file-field input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  color: #ffffff;
+  background: #006139;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sr-file-field input[type='file']::file-selector-button:hover {
+  background: #0d7c4b;
+}
+
+.sr-file-field input[type='file']:focus-visible {
+  outline: 2px solid #006139;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.sr-file-name {
+  font-size: 0.8125rem;
+  color: #006139;
+  font-weight: 500;
+}
+
+.sr-submit-btn {
+  align-self: flex-start;
+  padding: 0.8rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #ffffff;
+  background: #006139;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sr-submit-btn:hover:not(:disabled) {
+  background: #0d7c4b;
+}
+
+.sr-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.sr-success-panel {
+  max-width: 640px;
+  background: #eff4ff;
+  padding: 1.75rem 2rem;
+  border-radius: 12px;
+  border: none;
+  box-shadow: none;
+}
+
+.sr-success-panel h3 {
+  margin-top: 0;
+}
+
+.sr-success-links {
+  margin: 1.25rem 0 0;
+}
+
+/* === Logo icon fix (prevent cropping) === */
+.brand img,
+.logo img,
+header img[src*="logo-icon"] {
+  width: 32px !important;
+  height: 32px !important;
+  object-fit: contain !important;
+  display: block;
 }

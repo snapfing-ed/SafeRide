@@ -1,6 +1,7 @@
 import { config } from '../config';
 
 const API_KEY_HEADER = 'X-Api-Key';
+const STORAGE_KEY = 'saferide_portal_auth';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -21,12 +22,19 @@ interface Envelope {
   data?: unknown;
 }
 
+interface StoredAuth {
+  accessToken: string;
+  refreshToken: string;
+  user: { id: string; email: string; fullName: string; role: string };
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   token?: string;
   query?: Record<string, string>;
   timeoutMs?: number;
+  _retried?: boolean;
 }
 
 function asFieldErrors(value: unknown): Record<string, string> {
@@ -51,6 +59,55 @@ function buildMessage(status: number, json: Envelope | null, fieldErrors: Record
   if (status === 429 || status >= 500) return fallbackMessage(status);
   const joined = Object.values(fieldErrors).join(' ');
   return joined || json?.error || json?.message || fallbackMessage(status);
+}
+
+// Single-flight refresh: if multiple requests 401 at once, only one refresh call fires.
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as Partial<StoredAuth>;
+    if (!stored.refreshToken) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (config.apiKey) headers[API_KEY_HEADER] = config.apiKey;
+
+    const res = await fetch(`${config.apiBaseUrl}/auth/refresh`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ refreshToken: stored.refreshToken }),
+    });
+    if (!res.ok) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+
+    const json = (await res.json()) as Envelope;
+    const data = json?.data as Partial<StoredAuth> | undefined;
+    if (!data?.accessToken) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+
+    const updated: StoredAuth = {
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken ?? stored.refreshToken,
+      user: (data.user ?? stored.user) as StoredAuth['user'],
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    return updated.accessToken;
+  } catch {
+    localStorage.removeItem(STORAGE_KEY);
+    return null;
+  }
 }
 
 export async function request<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
@@ -88,6 +145,18 @@ export async function request<T = unknown>(path: string, opts: RequestOptions = 
     throw new ApiError('Cannot reach SafeRide servers. Check your internet connection and try again.', 0);
   } finally {
     clearTimeout(timer);
+  }
+
+  if (res.status === 401 && opts.token && !path.startsWith('/auth') && !opts._retried) {
+    if (!refreshPromise) {
+      refreshPromise = refreshAccessToken().finally(() => {
+        refreshPromise = null;
+      });
+    }
+    const newToken = await refreshPromise;
+    if (newToken) {
+      return request<T>(path, { ...opts, token: newToken, _retried: true });
+    }
   }
 
   const text = await res.text();

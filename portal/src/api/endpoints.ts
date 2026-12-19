@@ -1,9 +1,17 @@
-// Verified against the backend controllers (RiderController, VehicleController, AuthController).
+// Verified against backend controllers (RiderController, VehicleController, RideController, AuthController).
 export const endpoints = {
   register: '/auth/register',
+  refresh: '/auth/refresh',
   riderRegister: '/rider/register',
-  riderVehicles: '/rider/vehicles',
+  riderProfile: '/rider/profile',
+  riderOnline: '/rider/online',
+  riderOffline: '/rider/offline',
+  riderDocuments: '/rider/documents',
   riderDocumentUpload: '/rider/documents/upload',
+  riderVehicles: '/rider/vehicles',
+  ridesDashboardStats: '/rides/dashboard-stats',
+  ridesActive: '/rides/active',
+  ridesHistory: '/rides/history',
   health: '/health',
 } as const;
 
