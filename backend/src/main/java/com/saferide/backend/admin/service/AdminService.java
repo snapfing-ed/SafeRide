@@ -44,17 +44,17 @@ public class AdminService {
     private final VehicleRepository vehicleRepository;
     private final RideRepository rideRepository;
 
-    // ─── Verification ──────────────────────────────────────────────────────
+    // â”€â”€â”€ Verification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Transactional(readOnly = true)
     public Page<AdminRiderSummaryResponse> getPendingRiders(Pageable pageable) {
         return riderProfileRepository
-                .findByVerificationStatus(RiderProfile.VerificationStatus.PENDING, pageable)
+                .findByVerificationStatusIn(java.util.List.of(RiderProfile.VerificationStatus.BASIC_PENDING, RiderProfile.VerificationStatus.PENDING), pageable)
                 .map(this::toSummary);
     }
 
     /**
-     * GET /admin/riders — list ALL riders, optionally filtered by verification status.
+     * GET /admin/riders â€” list ALL riders, optionally filtered by verification status.
      */
     @Transactional(readOnly = true)
     public Page<AdminRiderSummaryResponse> getAllRiders(
@@ -69,7 +69,7 @@ public class AdminService {
     }
 
     /**
-     * GET /admin/riders/{id} — full details including uploaded documents and
+     * GET /admin/riders/{id} â€” full details including uploaded documents and
      * current vehicle (if any).
      */
     @Transactional(readOnly = true)
@@ -90,7 +90,7 @@ public class AdminService {
                 .toList();
 
         // A rider may have zero, one, or multiple vehicles on file. Surface
-        // the first active one as "current" — same simplification the ride
+        // the first active one as "current" â€” same simplification the ride
         // side already makes (Ride.vehicleId is a single plain UUID, not a
         // list). Falls back to any vehicle if none are marked active, since
         // an inactive-but-only vehicle is still more useful to show than
@@ -126,8 +126,30 @@ public class AdminService {
 
     @Transactional
     public void approveRider(UUID riderId, UUID adminId) {
+        RiderProfile before = riderProfileRepository.findById(riderId)
+                .orElseThrow(() -> new com.saferide.backend.shared.exception.ResourceNotFoundException(
+                        "RiderProfile", riderId.toString()));
+        RiderProfile.VerificationStatus from = before.getVerificationStatus();
+        if (from != RiderProfile.VerificationStatus.BASIC_PENDING
+                && from != RiderProfile.VerificationStatus.PENDING) {
+            throw new IllegalArgumentException("Only riders awaiting review can be approved.");
+        }
+        boolean preApproval = from == RiderProfile.VerificationStatus.BASIC_PENDING;
         RiderProfile profile = riderService.updateVerificationStatus(
-                riderId, RiderProfile.VerificationStatus.APPROVED, null, adminId);
+                riderId,
+                preApproval ? RiderProfile.VerificationStatus.ONBOARDING : RiderProfile.VerificationStatus.APPROVED,
+                null, adminId);
+
+        if (preApproval) {
+            notificationService.sendEmail(
+                    profile.getUser().getEmail(),
+                    "SafeRide: Complete your rider application",
+                    "Hi " + profile.getUser().getFirstName() + ", your account has been pre-approved. "
+                            + "Sign in to SafeRide and submit your licence, vehicle and documents to finish your application."
+            );
+            log.info("Rider {} pre-approved for onboarding by admin {}", riderId, adminId);
+            return;
+        }
 
         notificationService.sendEmail(
                 profile.getUser().getEmail(),
@@ -180,7 +202,7 @@ public class AdminService {
         log.info("Rider {} reactivated by admin {}", riderId, adminId);
     }
 
-    // ─── Statistics ────────────────────────────────────────────────────────
+    // â”€â”€â”€ Statistics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Transactional(readOnly = true)
     public AdminStatisticsResponse getStatistics() {
@@ -218,7 +240,7 @@ public class AdminService {
     }
 
 
-    // ─── Analytics ─────────────────────────────────────────────────────────
+    // â”€â”€â”€ Analytics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Transactional(readOnly = true)
     public List<RideTrendPoint> getRideTrends(int days) {
@@ -254,7 +276,7 @@ public class AdminService {
             } else if ("CUSTOMER".equals(role)) {
                 point.setCustomerCount(point.getCustomerCount() + count);
             }
-            // ADMIN registrations intentionally excluded — not meaningful
+            // ADMIN registrations intentionally excluded â€” not meaningful
             // for a "platform growth" chart.
         }
         return new ArrayList<>(byWeek.values());
@@ -293,7 +315,7 @@ public class AdminService {
         return result;
     }
 
-    // ─── Helpers ───────────────────────────────────────────────────────────
+    // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private AdminRiderSummaryResponse toSummary(RiderProfile profile) {
         return AdminRiderSummaryResponse.builder()

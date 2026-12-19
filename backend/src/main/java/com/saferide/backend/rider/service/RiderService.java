@@ -34,7 +34,7 @@ public class RiderService {
     private final FileStorageService fileStorageService;
     private final UserService userService;
 
-    // ─── Profile Registration ──────────────────────────────────────────────
+    // â”€â”€â”€ Profile Registration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /**
      * Create a rider profile for an existing RIDER-role user.
@@ -47,8 +47,24 @@ public class RiderService {
         if (user.getRole() != User.Role.RIDER) {
             throw new IllegalArgumentException("Only users with the RIDER role can register a rider profile.");
         }
-        if (riderProfileRepository.existsByUserId(userId)) {
-            throw new IllegalArgumentException("A rider profile already exists for this account.");
+        java.util.Optional<RiderProfile> existingProfile = riderProfileRepository.findByUserId(userId);
+        if (existingProfile.isPresent()) {
+            RiderProfile existing = existingProfile.get();
+            RiderProfile.VerificationStatus current = existing.getVerificationStatus();
+            if (current == RiderProfile.VerificationStatus.BASIC_PENDING) {
+                throw new IllegalArgumentException("Your account is waiting for admin approval. You can submit your licence details once you are approved for onboarding.");
+            }
+            if (current != RiderProfile.VerificationStatus.ONBOARDING) {
+                throw new IllegalArgumentException("A rider profile already exists for this account.");
+            }
+            if (riderProfileRepository.existsByLicenseNumber(request.getLicenseNumber())) {
+                throw new IllegalArgumentException("This license number is already registered.");
+            }
+            existing.setLicenseNumber(request.getLicenseNumber());
+            existing.setVerificationStatus(RiderProfile.VerificationStatus.PENDING);
+            RiderProfile submitted = riderProfileRepository.save(existing);
+            log.info("Rider {} submitted onboarding details (license: {})", userId, request.getLicenseNumber());
+            return RiderProfileResponse.from(submitted);
         }
         if (riderProfileRepository.existsByLicenseNumber(request.getLicenseNumber())) {
             throw new IllegalArgumentException("This license number is already registered.");
@@ -65,7 +81,7 @@ public class RiderService {
         return RiderProfileResponse.from(profile);
     }
 
-    // ─── Profile Reads ─────────────────────────────────────────────────────
+    // â”€â”€â”€ Profile Reads â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Transactional(readOnly = true)
     public RiderProfileResponse getProfile(UUID userId) {
@@ -110,7 +126,7 @@ public class RiderService {
         return riderProfileRepository.save(profile);
     }
 
-    // ─── Online / Offline Toggle ───────────────────────────────────────────
+    // â”€â”€â”€ Online / Offline Toggle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /**
      * A rider can only go online if their profile is APPROVED.
@@ -132,7 +148,7 @@ public class RiderService {
         return RiderProfileResponse.from(profile);
     }
 
-    // ─── Document Upload ───────────────────────────────────────────────────
+    // â”€â”€â”€ Document Upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /**
      * Upload a verification document (license photo, permit, etc.).
@@ -185,7 +201,7 @@ public class RiderService {
                 .toList();
     }
 
-    // ─── Internal Helpers ──────────────────────────────────────────────────
+    // â”€â”€â”€ Internal Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Transactional(readOnly = true)
     public RiderProfile findByUserId(UUID userId) {
@@ -206,4 +222,4 @@ public class RiderService {
 }
 
 // NOTE: added at the end of the class body (before closing brace)
-// This resolves the email→UUID lookup used by the controller layer.
+// This resolves the emailâ†’UUID lookup used by the controller layer.

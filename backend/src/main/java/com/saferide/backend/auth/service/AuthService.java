@@ -7,6 +7,8 @@ import com.saferide.backend.auth.dto.AuthResponse;
 import com.saferide.backend.config.JwtProperties;
 import com.saferide.backend.shared.exception.ResourceNotFoundException;
 import com.saferide.backend.user.model.User;
+import com.saferide.backend.rider.model.RiderProfile;
+import com.saferide.backend.rider.repository.RiderProfileRepository;
 import com.saferide.backend.user.repository.UserRepository;
 import com.saferide.backend.auth.security.jwt.JwtUtils;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final RiderProfileRepository riderProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
@@ -55,6 +58,14 @@ public class AuthService {
                 .suspended(false)
                 .build();
         userRepository.save(user);
+        if (user.getRole() == User.Role.RIDER) {
+            RiderProfile profile = RiderProfile.builder()
+                    .user(user)
+                    .licenseNumber(null)
+                    .verificationStatus(RiderProfile.VerificationStatus.BASIC_PENDING)
+                    .build();
+            riderProfileRepository.save(profile);
+        }
         log.info("New {} registered: {}", user.getRole(), user.getEmail());
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
         return buildAuthResponse(user, userDetails);

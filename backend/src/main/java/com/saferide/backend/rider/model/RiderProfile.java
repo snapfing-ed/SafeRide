@@ -21,7 +21,7 @@ public class RiderProfile extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    @Column(name = "license_number", nullable = false, unique = true, length = 100)
+    @Column(name = "license_number", nullable = true, unique = true, length = 100)
     private String licenseNumber;
 
     @Column(name = "license_document_url", length = 500)
@@ -57,7 +57,7 @@ public class RiderProfile extends BaseEntity {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
-    // ─── Location Cache (Week 5) ───────────────────────────────────────
+    // â”€â”€â”€ Location Cache (Week 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Denormalized "last known position", overwritten on every location
     // update. Powers nearby-rider search without scanning location_history.
     @Column(name = "last_known_latitude", precision = 10, scale = 8)
@@ -70,6 +70,8 @@ public class RiderProfile extends BaseEntity {
     private Instant lastLocationUpdatedAt;
 
     public enum VerificationStatus {
+        BASIC_PENDING,
+        ONBOARDING,
         PENDING,
         APPROVED,
         REJECTED,

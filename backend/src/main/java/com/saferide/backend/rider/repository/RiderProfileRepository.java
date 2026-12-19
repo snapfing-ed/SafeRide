@@ -24,6 +24,7 @@ public interface RiderProfileRepository extends JpaRepository<RiderProfile, UUID
     List<RiderProfile> findByVerificationStatus(RiderProfile.VerificationStatus status);
 
     Page<RiderProfile> findByVerificationStatus(RiderProfile.VerificationStatus status, Pageable pageable);
+    Page<RiderProfile> findByVerificationStatusIn(java.util.Collection<RiderProfile.VerificationStatus> statuses, Pageable pageable);
 
     // ─── Stats ────────────────────────────────────────────────────────────
     long countByVerificationStatus(RiderProfile.VerificationStatus status);
