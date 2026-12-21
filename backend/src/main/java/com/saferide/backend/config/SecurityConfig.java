@@ -4,6 +4,7 @@ import com.saferide.backend.auth.security.jwt.JwtAuthenticationEntryPoint;
 import com.saferide.backend.auth.security.jwt.JwtAuthenticationFilter;
 import com.saferide.backend.auth.security.service.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -44,11 +45,15 @@ public class SecurityConfig {
     private final SecurityHeadersFilter securityHeadersFilter;
     private final ApiKeyFilter apiKeyFilter;
 
-    // ─── Public endpoints (no token required) ──────────────────────────────
+    /** Extra allowed web origins, comma-separated (env: SAFERIDE_CORS_ALLOWED_ORIGINS). */
+    @Value("${saferide.cors.allowed-origins:}")
+    private String extraAllowedOrigins;
+
+    // --- Public endpoints (no token required) ---
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/auth/**",
             "/api/v1/health/**",
-            "/actuator/health/**",  // container/orchestrator liveness probes —
+            "/actuator/health/**",  // container/orchestrator liveness probes -
                                      // Docker HEALTHCHECK, ECS, k8s, load balancers
                                      // all hit this unauthenticated by convention;
                                      // show-details is already "never" in prod so
@@ -56,11 +61,11 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/ws/**"   // WebSocket handshake — real auth happens at STOMP CONNECT
+            "/ws/**"   // WebSocket handshake - real auth happens at STOMP CONNECT
                        // via WebSocketAuthInterceptor, not the HTTP layer
     };
 
-    // ─── Beans ─────────────────────────────────────────────────────────────
+    // --- Beans ---
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -84,12 +89,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "https://*.saferide.app",
-                "capacitor://localhost",
-                "ionic://localhost"
-        ));
+        configuration.setAllowedOriginPatterns(CorsOrigins.resolve(extraAllowedOrigins));
 
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList(

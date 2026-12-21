@@ -93,3 +93,5 @@ temp/
 firebase-service-account.json
 google-credentials.jsonsrc/main/resources/firebase-service-account.json
 *.Zone.Identifier
+
+*firebase-adminsdk*.json
