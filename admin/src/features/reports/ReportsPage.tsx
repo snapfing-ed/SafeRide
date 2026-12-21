@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Card, Table, Tag, Space, Typography, Button, Select, Tabs, Alert,
 } from 'antd';
@@ -119,7 +119,7 @@ function RiderPerformanceTab() {
   const exportColumns = [
     { header: 'Rider', accessor: (r: AdminRiderSummary) => r.fullName },
     { header: 'Email', accessor: (r: AdminRiderSummary) => r.email },
-    { header: 'License', accessor: (r: AdminRiderSummary) => r.licenseNumber },
+    { header: 'License', accessor: (r: AdminRiderSummary) => r.licenseNumber ?? '' },
     { header: 'Status', accessor: (r: AdminRiderSummary) => r.verificationStatus },
     { header: 'Avg Rating', accessor: (r: AdminRiderSummary) => r.averageRating.toFixed(2) },
     { header: 'Total Rides', accessor: (r: AdminRiderSummary) => r.totalRides },
