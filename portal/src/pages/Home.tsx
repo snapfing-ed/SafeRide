@@ -6,7 +6,7 @@ const services = [
   {
     number: '01',
     title: 'Book a ride',
-    description: 'Get moving around Mansa with a licensed, verified motorbike rider.',
+    description: 'Get moving around town with a verified and trusted motorbike rider and drivers.',
     action: 'Explore rides',
     to: '/#ride-info',
     icon: 'ride',
@@ -75,7 +75,7 @@ function RidePreview() {
         <span className="map-route" />
         <span className="map-pin map-pin--start"><i /></span>
         <span className="map-pin map-pin--end"><i /></span>
-        <span className="map-label map-label--one">Mansa</span>
+        <span className="map-label map-label--one">Mansa Town</span>
         <span className="map-label map-label--two">Town centre</span>
       </div>
       <div className="ride-preview__trip">
@@ -104,9 +104,8 @@ export default function Home() {
       <section className="home-hero">
         <div className="container home-hero__inner">
           <div className="home-hero__copy">
-            <p className="eyebrow"><span className="eyebrow__dot" /> Now in Mansa, Zambia</p>
             <h1>Good rides.<br /><span>Good people.</span></h1>
-            <p className="lead">The easier way to get around town. Ride with verified motorbike riders and stay in the loop from pickup to arrival.</p>
+            <p className="lead">The easier way to get around town. Ride with verified motorbike riders & taxi drivers and stay in the loop from pickup to arrival.</p>
             <div className="home-hero__actions">
               <DownloadButtons />
               <Link to="/#ride-info" className="text-link">How SafeRide works <span aria-hidden="true">→</span></Link>
