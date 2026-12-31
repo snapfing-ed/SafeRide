@@ -55,6 +55,7 @@ public class User extends BaseEntity {
     public enum Role {
         RIDER,
         CUSTOMER,
-        ADMIN
+        ADMIN,
+        FLEET_OWNER
     }
 }
