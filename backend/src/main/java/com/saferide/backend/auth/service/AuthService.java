@@ -34,6 +34,7 @@ public class AuthService {
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
     private final JwtProperties jwtProperties;
+    private final GoogleIdentityService googleIdentityService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -82,6 +83,16 @@ public class AuthService {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new ResourceNotFoundException("User", userDetails.getUsername()));
         log.info("User logged in: {}", user.getEmail());
+        return buildAuthResponse(user, userDetails);
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(String credential, User.Role requestedRole) {
+        User user = googleIdentityService.resolveUser(credential, requestedRole);
+        if (!user.isActive() || user.isSuspended()) {
+            throw new IllegalArgumentException("This account is not currently allowed to sign in.");
+        }
+        UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
         return buildAuthResponse(user, userDetails);
     }
 

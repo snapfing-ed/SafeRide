@@ -5,6 +5,8 @@ import { request } from '../api/client';
 import { endpoints } from '../api/endpoints';
 import { normalizePhone } from '../lib/validation';
 import HeroBackdrop from '../components/HeroBackdrop';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { clearAuth, loginWithGoogle } from '../api/auth';
 
 interface AuthData {
   accessToken: string;
@@ -65,6 +67,24 @@ export default function BecomeRider({ heroImage, heroImageAlt = 'SafeRide rider 
           ? 'We could not process your registration right now. Please try again later or contact support.'
           : raw || 'Something went wrong while creating your account.'
       );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const auth = await loginWithGoogle(credential, 'RIDER');
+      if (auth.user.role !== 'RIDER' && auth.user.role !== 'ADMIN') {
+        clearAuth();
+        setError('This account is not registered as a rider.');
+        return;
+      }
+      navigate('/rider/dashboard', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-up failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -173,6 +193,9 @@ export default function BecomeRider({ heroImage, heroImageAlt = 'SafeRide rider 
                 <button type="submit" disabled={submitting} className="btn btn--primary auth-form__submit">
                   {submitting ? 'Creating account…' : 'Register as a rider'}
                 </button>
+
+                <p className="sr-hint auth-form__center">or continue with Google</p>
+                <GoogleSignInButton role="RIDER" onCredential={handleGoogleCredential} disabled={submitting} />
 
                 <p className="sr-hint auth-form__center">
                   Already have an account?{' '}

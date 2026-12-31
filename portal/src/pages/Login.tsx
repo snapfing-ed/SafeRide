@@ -1,8 +1,9 @@
 ﻿import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageMeta } from '../lib/usePageMeta';
-import { login } from '../api/auth';
+import { clearAuth, login, loginWithGoogle } from '../api/auth';
 import HeroBackdrop from '../components/HeroBackdrop';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 interface LoginProps {
   heroImage?: string;
@@ -33,6 +34,24 @@ export default function Login({ heroImage, heroImageAlt = 'SafeRide rider on the
           ? 'Invalid email or password.'
           : raw || 'Unable to sign in right now. Please try again.'
       );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const session = await loginWithGoogle(credential, 'RIDER');
+      if (session.user.role !== 'RIDER' && session.user.role !== 'ADMIN') {
+        clearAuth();
+        setError('This account does not have rider access.');
+        return;
+      }
+      navigate('/rider/dashboard', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -82,6 +101,9 @@ export default function Login({ heroImage, heroImageAlt = 'SafeRide rider on the
             <button type="submit" disabled={submitting} className="sr-submit-btn">
               {submitting ? 'Signing in…' : 'Sign in'}
             </button>
+
+            <div className="google-signin-divider">or</div>
+            <GoogleSignInButton role="RIDER" onCredential={handleGoogleCredential} disabled={submitting} />
 
             <p className="sr-hint">
               Don’t have a rider account yet? <Link to="/become-a-rider">Apply to ride</Link>.

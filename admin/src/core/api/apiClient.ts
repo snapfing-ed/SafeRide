@@ -57,7 +57,7 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retried?: boolean };
     const requestUrl = originalRequest?.url ?? '';
-    const isAuthRequest = /^\/auth\/(login|register|refresh)(?:\?|$)/.test(requestUrl);
+    const isAuthRequest = /^\/auth\/(login|register|refresh|google)(?:\?|$)/.test(requestUrl);
 
     // Login failures are about the submitted credentials or app API key. A
     // stale persisted refresh token must not trigger another auth request.
