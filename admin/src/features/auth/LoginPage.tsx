@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react';
 import { Form, Input, Button, Checkbox, Card, Typography, Alert } from 'antd';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../core/api/apiClient';
 import type { ApiResponse } from '../../core/api/apiClient';
@@ -21,11 +22,74 @@ interface AuthResponsePayload {
   user: AuthUser;
 }
 
+interface GoogleCredentialResponse { credential: string }
+interface GoogleIdentityApi {
+  initialize(options: { client_id: string; callback: (response: GoogleCredentialResponse) => void }): void;
+  renderButton(element: HTMLElement, options: { theme: string; size: string; text: string; width: number }): void;
+}
+declare global { interface Window { google?: { accounts: { id: GoogleIdentityApi } } } }
+
 export function LoginPage() {
   const navigate = useNavigate();
   const loginSuccess = useAuthStore((s) => s.loginSuccess);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const googleHost = useRef<HTMLDivElement>(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+
+  const finishGoogleLogin = async (credential: string) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const response = await apiClient.post<ApiResponse<AuthResponsePayload>>('/auth/google', {
+        credential,
+        role: 'CUSTOMER',
+      });
+      const auth = response.data.data;
+      if (auth.user.role !== 'ADMIN') {
+        setError('This account does not have admin access.');
+        return;
+      }
+      if (auth.user.suspended) {
+        setError('This admin account has been suspended.');
+        return;
+      }
+      loginSuccess(auth.accessToken, auth.refreshToken, auth.user, true);
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      setError(err?.response?.data?.error ?? err?.response?.data?.message ?? 'Google sign-in failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!googleClientId || !googleHost.current) return;
+    let cancelled = false;
+    const render = () => {
+      if (cancelled || !googleHost.current || !window.google) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (response) => { void finishGoogleLogin(response.credential); },
+      });
+      window.google.accounts.id.renderButton(googleHost.current, {
+        theme: 'outline', size: 'large', text: 'continue_with', width: Math.max(250, googleHost.current.clientWidth),
+      });
+    };
+    const existing = document.querySelector<HTMLScriptElement>('script[data-google-identity="true"]');
+    if (window.google) render();
+    else if (existing) existing.addEventListener('load', render, { once: true });
+    else {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleIdentity = 'true';
+      script.onload = render;
+      document.head.appendChild(script);
+    }
+    return () => { cancelled = true; };
+  }, [googleClientId]);
 
   const onFinish = async (values: LoginFormValues) => {
     setError(null);
@@ -117,6 +181,7 @@ export function LoginPage() {
               </Button>
             </Form.Item>
           </Form>
+          {googleClientId && <div ref={googleHost} style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }} />}
           <div className="login-card__foot">Protected access <span>·</span> SafeRide operations</div>
         </Card>
       </div>

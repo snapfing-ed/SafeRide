@@ -35,7 +35,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())
-                .password(user.getPasswordHash())
+                // Social-login-only accounts have no local password. An empty
+                // hash keeps Spring's password provider from treating them as
+                // a valid credential while still allowing JWT authentication.
+                .password(user.getPasswordHash() == null ? "" : user.getPasswordHash())
                 .authorities(authorities)
                 .accountExpired(false)
                 .accountLocked(user.isSuspended())

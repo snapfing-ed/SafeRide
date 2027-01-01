@@ -16,7 +16,7 @@ export default function DownloadButtons() {
       )}
       {apkUrl && (
         <a className="btn btn--ghost" href={apkUrl} rel="noopener noreferrer" download>
-          Download the APK
+          Download the Mobile Application
         </a>
       )}
     </div>

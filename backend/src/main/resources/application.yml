@@ -84,6 +84,8 @@ saferide:
     access-token-expiry-ms: 900000
     refresh-token-expiry-ms: 604800000
     issuer: saferide-api
+  google:
+    client-id: ${GOOGLE_WEB_CLIENT_ID:}
   storage:
     upload-dir: uploads
 

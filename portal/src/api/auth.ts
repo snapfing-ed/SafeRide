@@ -43,3 +43,13 @@ export async function login(email: string, password: string): Promise<AuthSessio
   saveAuth(data);
   return data;
 }
+
+export async function loginWithGoogle(credential: string, role: 'CUSTOMER' | 'RIDER'): Promise<AuthSession> {
+  const data = await request<AuthSession>('/auth/google', {
+    method: 'POST',
+    body: { credential, role },
+  });
+  if (!data?.accessToken) throw new Error('Google sign-in could not be completed.');
+  saveAuth(data);
+  return data;
+}
